@@ -1,0 +1,11 @@
+// Modelos de dados: Fase 2 (organizações, membros) e Fase 3 (cadastros).
+// Esta fase entrega apenas a configuração do gerador e do datasource.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../apps/web/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

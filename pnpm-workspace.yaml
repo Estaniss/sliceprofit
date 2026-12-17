@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Somente estes pacotes podem executar scripts de instalação (download de engines do Prisma).
+allowBuilds:
+  prisma: true
+  "@prisma/engines": true
