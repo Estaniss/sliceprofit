@@ -2,7 +2,7 @@
 
 Plataforma SaaS de precificação para impressão 3D (FDM no MVP): custo real de fabricação, preço mínimo e sugerido, simulação de lotes e orçamentos.
 
-> Estado: **Fase 1 (fundação) concluída**. Veja [`docs/development-status.md`](docs/development-status.md).
+> Estado: **Fase 2a (multi-tenancy e RLS)**; Fase 2b (autenticação) a seguir. Veja [`docs/development-status.md`](docs/development-status.md).
 
 ## Requisitos
 
@@ -30,6 +30,18 @@ pnpm dev                                      # http://localhost:3000
 | `pnpm format` / `format:check`     | Prettier                                          |
 | `pnpm db:validate` / `db:generate` | Valida o schema / gera o Prisma Client            |
 | `pnpm check`                       | format:check + typecheck + lint + test + build    |
+
+## Testes de integração (banco)
+
+Os testes `*.int.test.ts` (RLS e provisionamento) usam PostgreSQL real e só rodam se `TEST_DATABASE_URL` estiver definida; sem ela aparecem como _skipped_. **O banco é recriado a cada execução** (schemas `public`, `app` e `auth` são apagados), por isso o nome precisa terminar em `_test`.
+
+```bash
+createdb sliceprofit_test
+TEST_DATABASE_URL=postgresql://usuario:senha@localhost:5432/sliceprofit_test pnpm test
+# PowerShell: $env:TEST_DATABASE_URL="postgresql://..."; pnpm test
+```
+
+Nunca aponte para o banco do Supabase. As migrações são aplicadas no Supabase com `pnpm exec prisma migrate deploy` (usa `DIRECT_URL`).
 
 ## Estrutura
 

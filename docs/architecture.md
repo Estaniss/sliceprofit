@@ -24,9 +24,20 @@ As fronteiras são verificadas pelo ESLint (`no-restricted-imports` em `eslint.c
 
 Pastas `features/*`, `server/actions|services|repositories` e `packages/pricing-engine/{calculators,formulas,types,validators}` serão criadas junto com o primeiro código que as usar (Fases 2–4). `packages/domain` só será criado se surgir tipo compartilhado entre engine e app.
 
-## Dados e segurança
+## Multi-tenancy e RLS (Fase 2a)
+
+- Tabelas: `organizations`, `users` (perfil; `id` = `auth.users.id`) e `organization_members` (papel OWNER/ADMIN/MEMBER). Toda tabela de negócio futura terá `organization_id`, RLS habilitado e `REVOKE` explícito para `anon`/`authenticated`.
+- **Duas formas de acesso ao banco:**
+  - `withTenant(userId, fn)` (`server/db/tenant.ts`): transação em que o Postgres assume a role `authenticated` com `auth.uid() = userId`; as políticas RLS valem para o Prisma. É o caminho de TODA consulta de dados.
+  - `getDb()` direto (dono das tabelas, ignora RLS): somente para provisionar contas (`provisionAccount`).
+- O `userId` vem sempre da sessão validada no servidor; a organização é resolvida pelo vínculo em `organization_members`, nunca por dado do cliente.
+- Funções auxiliares das políticas ficam no schema `app` (fora da API REST do Supabase), com `SECURITY DEFINER` para evitar recursão de RLS.
+- Políticas atuais: ler a própria organização/colegas/vínculos; renomear organização só OWNER/ADMIN; sem INSERT/DELETE por usuários; `anon` sem acesso.
+- Provisionamento: lazy e idempotente (`getOrCreateAccount`), com lock por usuário contra concorrência.
+
+## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).
-- Multi-tenancy, RLS e papéis: Fase 2. Valores monetários: `Decimal.js` no motor e `NUMERIC` no banco (Fases 3–4).
-- Cabeçalhos de segurança básicos em `next.config.ts`; CSP na Fase 2.
+- Valores monetários: `Decimal.js` no motor e `NUMERIC` no banco (Fases 3–4).
+- Cabeçalhos de segurança básicos em `next.config.ts`; CSP na Fase 7.
 - Variáveis validadas com Zod (`lib/env`), sem expor valores em mensagens de erro.
