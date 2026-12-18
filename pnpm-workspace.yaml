@@ -6,3 +6,6 @@ packages:
 allowBuilds:
   prisma: true
   "@prisma/engines": true
+
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.22"

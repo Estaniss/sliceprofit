@@ -1,4 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { ROUTES } from "@/lib/auth/routes";
 
 export default function HomePage() {
   return (
@@ -14,6 +17,14 @@ export default function HomePage() {
         Plataforma de precificação para impressão 3D. Fundação técnica do projeto concluída; as
         funcionalidades chegam nas próximas fases.
       </p>
+      <div className="flex gap-3">
+        <Link href={ROUTES.login} className={buttonVariants()}>
+          Entrar
+        </Link>
+        <Link href={ROUTES.signUp} className={buttonVariants({ variant: "outline" })}>
+          Criar conta
+        </Link>
+      </div>
     </main>
   );
 }

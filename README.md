@@ -2,7 +2,7 @@
 
 Plataforma SaaS de precificação para impressão 3D (FDM no MVP): custo real de fabricação, preço mínimo e sugerido, simulação de lotes e orçamentos.
 
-> Estado: **Fase 2a (multi-tenancy e RLS)**; Fase 2b (autenticação) a seguir. Veja [`docs/development-status.md`](docs/development-status.md).
+> Estado: **Fase 2 (autenticação e SaaS) concluída no código**; validação com Supabase real pendente (ver [`docs/supabase-setup.md`](docs/supabase-setup.md)). Veja [`docs/development-status.md`](docs/development-status.md).
 
 ## Requisitos
 
@@ -30,6 +30,10 @@ pnpm dev                                      # http://localhost:3000
 | `pnpm format` / `format:check`     | Prettier                                          |
 | `pnpm db:validate` / `db:generate` | Valida o schema / gera o Prisma Client            |
 | `pnpm check`                       | format:check + typecheck + lint + test + build    |
+
+## Supabase
+
+Configuração do projeto, do painel de autenticação e roteiro de validação manual: [`docs/supabase-setup.md`](docs/supabase-setup.md). O site exige `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `NEXT_PUBLIC_APP_URL` em `apps/web/.env.local`.
 
 ## Testes de integração (banco)
 

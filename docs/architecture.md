@@ -35,6 +35,16 @@ Pastas `features/*`, `server/actions|services|repositories` e `packages/pricing-
 - Políticas atuais: ler a própria organização/colegas/vínculos; renomear organização só OWNER/ADMIN; sem INSERT/DELETE por usuários; `anon` sem acesso.
 - Provisionamento: lazy e idempotente (`getOrCreateAccount`), com lock por usuário contra concorrência.
 
+## Autenticação (Fase 2b)
+
+- **O navegador não fala com o Supabase.** Cadastro, login, logout e recuperação são Server Actions (`server/actions/auth.ts`); a sessão fica em cookies gerenciados por `@supabase/ssr` no servidor. Não há cliente Supabase de navegador.
+- `src/proxy.ts` (Next 16) renova a sessão e faz o redirecionamento **otimista** de rotas (`lib/auth/routes.ts`), lendo `getClaims()` (assinatura verificada). Cabeçalhos anti-cache do `@supabase/ssr` são aplicados às respostas.
+- **Fonte de verdade:** `requireAccount()` (`server/auth/session.ts`) confirma o usuário com `getUser()`, resolve a organização e o papel no servidor e é chamado por toda página privada (o layout não re-executa a cada navegação).
+- Links de e-mail (confirmação e recuperação) passam por `/auth/callback` (troca de `code` PKCE) e seguem para um `next` sempre interno (`safeRedirectPath`).
+- Formulários (React Hook Form) e servidor usam os **mesmos schemas Zod** (`features/auth/schemas.ts`); as actions recebem `unknown` e validam de novo.
+- Não-enumeração de contas: cadastro e recuperação respondem igual exista ou não o e-mail; login devolve mensagem genérica.
+- Rotas: `/entrar`, `/cadastrar`, `/recuperar-senha`, `/redefinir-senha` (públicas); `/app` (privada).
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).
