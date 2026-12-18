@@ -1,0 +1,2292 @@
+From 58a8ae58852479568eefc2fcd2ac537439632490 Mon Sep 17 00:00:00 2001
+From: SliceProfit <dev@sliceprofit.local>
+Date: Fri, 18 Dec 2026 01:34:14 +0000
+Subject: [PATCH] =?UTF-8?q?feat(fase-2b):=20autentica=C3=A7=C3=A3o=20com?=
+ =?UTF-8?q?=20Supabase,=20rotas=20protegidas=20e=20telas?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Server Actions (cadastro, login, logout, recuperação e redefinição de senha), proxy.ts,
+requireAccount, callback PKCE com redirect seguro, páginas e formulários (React Hook Form + Zod),
+testes unitários e E2E de guarda de rotas, guia de configuração do Supabase.
+---
+ README.md                                     |   6 +-
+ apps/web/.env.example                         |   4 +-
+ apps/web/e2e/auth-guard.spec.ts               |  32 +++
+ apps/web/package.json                         |   4 +
+ apps/web/playwright.config.ts                 |   9 +
+ apps/web/src/app/(auth)/cadastrar/page.tsx    |  16 ++
+ apps/web/src/app/(auth)/entrar/page.tsx       |  25 +++
+ apps/web/src/app/(auth)/layout.tsx            |  23 ++
+ .../src/app/(auth)/recuperar-senha/page.tsx   |  16 ++
+ .../src/app/(auth)/redefinir-senha/page.tsx   |  20 ++
+ apps/web/src/app/(private)/app/page.tsx       |  19 ++
+ apps/web/src/app/(private)/layout.tsx         |  24 ++
+ apps/web/src/app/auth/callback/route.ts       |  21 ++
+ apps/web/src/app/page.tsx                     |  11 +
+ apps/web/src/components/ui/alert.tsx          |  28 +++
+ apps/web/src/components/ui/input.tsx          |  17 ++
+ apps/web/src/components/ui/label.tsx          |   8 +
+ .../src/features/auth/components/field.tsx    |  45 ++++
+ .../auth/components/forgot-password-form.tsx  |  62 ++++++
+ .../auth/components/login-form.test.tsx       |  53 +++++
+ .../features/auth/components/login-form.tsx   |  76 +++++++
+ .../auth/components/reset-password-form.tsx   |  59 +++++
+ .../features/auth/components/sign-up-form.tsx | 113 ++++++++++
+ apps/web/src/features/auth/schemas.test.ts    |  56 +++++
+ apps/web/src/features/auth/schemas.ts         |  41 ++++
+ apps/web/src/features/auth/types.ts           |   6 +
+ apps/web/src/lib/auth/routes.test.ts          |  51 +++++
+ apps/web/src/lib/auth/routes.ts               |  40 ++++
+ apps/web/src/lib/env/schema.test.ts           |  25 ++-
+ apps/web/src/lib/env/schema.ts                |  27 ++-
+ apps/web/src/lib/env/supabase.ts              |   9 +
+ apps/web/src/proxy.ts                         |  11 +
+ apps/web/src/server/actions/auth.test.ts      | 200 +++++++++++++++++
+ apps/web/src/server/actions/auth.ts           |  98 ++++++++
+ apps/web/src/server/auth/errors.ts            |  22 ++
+ apps/web/src/server/auth/session.test.ts      |  53 +++++
+ apps/web/src/server/auth/session.ts           |  32 +++
+ apps/web/src/server/supabase/proxy.ts         |  48 ++++
+ apps/web/src/server/supabase/server.ts        |  24 ++
+ docs/architecture.md                          |  10 +
+ docs/decisions.md                             |   7 +
+ docs/development-status.md                    |  39 ++--
+ docs/supabase-setup.md                        |  29 +++
+ pnpm-lock.yaml                                | 209 ++++++++++++++++++
+ pnpm-workspace.yaml                           |   3 +
+ 45 files changed, 1705 insertions(+), 26 deletions(-)
+ create mode 100644 apps/web/e2e/auth-guard.spec.ts
+ create mode 100644 apps/web/src/app/(auth)/cadastrar/page.tsx
+ create mode 100644 apps/web/src/app/(auth)/entrar/page.tsx
+ create mode 100644 apps/web/src/app/(auth)/layout.tsx
+ create mode 100644 apps/web/src/app/(auth)/recuperar-senha/page.tsx
+ create mode 100644 apps/web/src/app/(auth)/redefinir-senha/page.tsx
+ create mode 100644 apps/web/src/app/(private)/app/page.tsx
+ create mode 100644 apps/web/src/app/(private)/layout.tsx
+ create mode 100644 apps/web/src/app/auth/callback/route.ts
+ create mode 100644 apps/web/src/components/ui/alert.tsx
+ create mode 100644 apps/web/src/components/ui/input.tsx
+ create mode 100644 apps/web/src/components/ui/label.tsx
+ create mode 100644 apps/web/src/features/auth/components/field.tsx
+ create mode 100644 apps/web/src/features/auth/components/forgot-password-form.tsx
+ create mode 100644 apps/web/src/features/auth/components/login-form.test.tsx
+ create mode 100644 apps/web/src/features/auth/components/login-form.tsx
+ create mode 100644 apps/web/src/features/auth/components/reset-password-form.tsx
+ create mode 100644 apps/web/src/features/auth/components/sign-up-form.tsx
+ create mode 100644 apps/web/src/features/auth/schemas.test.ts
+ create mode 100644 apps/web/src/features/auth/schemas.ts
+ create mode 100644 apps/web/src/features/auth/types.ts
+ create mode 100644 apps/web/src/lib/auth/routes.test.ts
+ create mode 100644 apps/web/src/lib/auth/routes.ts
+ create mode 100644 apps/web/src/lib/env/supabase.ts
+ create mode 100644 apps/web/src/proxy.ts
+ create mode 100644 apps/web/src/server/actions/auth.test.ts
+ create mode 100644 apps/web/src/server/actions/auth.ts
+ create mode 100644 apps/web/src/server/auth/errors.ts
+ create mode 100644 apps/web/src/server/auth/session.test.ts
+ create mode 100644 apps/web/src/server/auth/session.ts
+ create mode 100644 apps/web/src/server/supabase/proxy.ts
+ create mode 100644 apps/web/src/server/supabase/server.ts
+ create mode 100644 docs/supabase-setup.md
+
+diff --git a/README.md b/README.md
+index be8893e..5392a22 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,7 @@
+ 
+ Plataforma SaaS de precificação para impressão 3D (FDM no MVP): custo real de fabricação, preço mínimo e sugerido, simulação de lotes e orçamentos.
+ 
+-> Estado: **Fase 2a (multi-tenancy e RLS)**; Fase 2b (autenticação) a seguir. Veja [`docs/development-status.md`](docs/development-status.md).
++> Estado: **Fase 2 (autenticação e SaaS) concluída no código**; validação com Supabase real pendente (ver [`docs/supabase-setup.md`](docs/supabase-setup.md)). Veja [`docs/development-status.md`](docs/development-status.md).
+ 
+ ## Requisitos
+ 
+@@ -31,6 +31,10 @@ pnpm dev                                      # http://localhost:3000
+ | `pnpm db:validate` / `db:generate` | Valida o schema / gera o Prisma Client            |
+ | `pnpm check`                       | format:check + typecheck + lint + test + build    |
+ 
++## Supabase
++
++Configuração do projeto, do painel de autenticação e roteiro de validação manual: [`docs/supabase-setup.md`](docs/supabase-setup.md). O site exige `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `NEXT_PUBLIC_APP_URL` em `apps/web/.env.local`.
++
+ ## Testes de integração (banco)
+ 
+ Os testes `*.int.test.ts` (RLS e provisionamento) usam PostgreSQL real e só rodam se `TEST_DATABASE_URL` estiver definida; sem ela aparecem como _skipped_. **O banco é recriado a cada execução** (schemas `public`, `app` e `auth` são apagados), por isso o nome precisa terminar em `_test`.
+diff --git a/apps/web/.env.example b/apps/web/.env.example
+index ee0e0a8..26eaea5 100644
+--- a/apps/web/.env.example
++++ b/apps/web/.env.example
+@@ -1,9 +1,11 @@
+ # Copie para apps/web/.env.local e preencha. Nunca versione valores reais.
+ 
+-# --- Supabase (Project Settings > API). Usadas a partir da Fase 2 (autenticação). ---
++# --- Supabase (Project Settings > API). Lidas apenas no servidor. ---
+ NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+ # Chave pública (anon/publishable). NUNCA configure a service_role neste projeto.
+ NEXT_PUBLIC_SUPABASE_ANON_KEY=<chave-publica>
++# Origem pública do app (links de e-mail). Local: http://localhost:3000
++NEXT_PUBLIC_APP_URL=http://localhost:3000
+ 
+ # --- PostgreSQL (Supabase > Connect) ---
+ # Runtime da aplicação: pooler em modo transaction.
+diff --git a/apps/web/e2e/auth-guard.spec.ts b/apps/web/e2e/auth-guard.spec.ts
+new file mode 100644
+index 0000000..9ffe191
+--- /dev/null
++++ b/apps/web/e2e/auth-guard.spec.ts
+@@ -0,0 +1,32 @@
++import { expect, test } from "@playwright/test";
++
++// Não dependem de um projeto Supabase: sem sessão, o proxy decide sem chamar a rede.
++
++test("área privada redireciona visitante ao login preservando o destino", async ({ page }) => {
++  await page.goto("/app");
++  await expect(page).toHaveURL(/\/entrar\?next=%2Fapp$/);
++  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
++});
++
++test("redefinir senha sem sessão de recuperação volta para recuperar senha", async ({ page }) => {
++  await page.goto("/redefinir-senha");
++  await expect(page).toHaveURL(/\/recuperar-senha$/);
++});
++
++test("login valida campos antes de enviar", async ({ page }) => {
++  await page.goto("/entrar");
++  await page.getByRole("button", { name: "Entrar" }).click();
++  await expect(page.getByText("Informe um e-mail válido.")).toBeVisible();
++  await expect(page.getByText("Informe sua senha.")).toBeVisible();
++});
++
++test("cadastro valida confirmação de senha", async ({ page }) => {
++  await page.goto("/cadastrar");
++  await page.getByLabel("Seu nome").fill("Ana");
++  await page.getByLabel("Nome da sua organização").fill("Oficina 3D");
++  await page.getByLabel("E-mail").fill("ana@exemplo.com");
++  await page.getByLabel("Senha (8 a 72 caracteres)").fill("senha-segura-1");
++  await page.getByLabel("Confirmar senha").fill("outra-senha-123");
++  await page.getByRole("button", { name: "Criar conta" }).click();
++  await expect(page.getByText("As senhas não coincidem.")).toBeVisible();
++});
+diff --git a/apps/web/package.json b/apps/web/package.json
+index 43a8b53..9051dc8 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -13,8 +13,11 @@
+     "e2e": "playwright test"
+   },
+   "dependencies": {
++    "@hookform/resolvers": "7.0.22",
+     "@prisma/adapter-pg": "7.10.1",
+     "@prisma/client": "7.10.1",
++    "@supabase/ssr": "0.12.7",
++    "@supabase/supabase-js": "2.120.1",
+     "class-variance-authority": "0.7.1",
+     "clsx": "2.1.1",
+     "geist": "1.10.0",
+@@ -23,6 +26,7 @@
+     "pg": "8.23.1",
+     "react": "19.3.1",
+     "react-dom": "19.3.1",
++    "react-hook-form": "7.93.0",
+     "server-only": "0.0.1",
+     "tailwind-merge": "3.7.3",
+     "zod": "4.6.7"
+diff --git a/apps/web/playwright.config.ts b/apps/web/playwright.config.ts
+index 0da40d2..3a22a1a 100644
+--- a/apps/web/playwright.config.ts
++++ b/apps/web/playwright.config.ts
+@@ -15,5 +15,14 @@ export default defineConfig({
+     url: "http://localhost:3000/api/health",
+     reuseExistingServer: !isCI,
+     timeout: 120_000,
++    // O proxy exige estas variáveis em toda requisição. Os testes daqui não chamam o Supabase
++    // (sem sessão não há rede), então valores de exemplo bastam quando não estão definidas.
++    env: {
++      NEXT_PUBLIC_SUPABASE_URL:
++        process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://exemplo.supabase.co",
++      NEXT_PUBLIC_SUPABASE_ANON_KEY:
++        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "chave-de-exemplo",
++      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
++    },
+   },
+ });
+diff --git a/apps/web/src/app/(auth)/cadastrar/page.tsx b/apps/web/src/app/(auth)/cadastrar/page.tsx
+new file mode 100644
+index 0000000..8bee297
+--- /dev/null
++++ b/apps/web/src/app/(auth)/cadastrar/page.tsx
+@@ -0,0 +1,16 @@
++import type { Metadata } from "next";
++import { SignUpForm } from "@/features/auth/components/sign-up-form";
++
++export const metadata: Metadata = { title: "Criar conta" };
++
++export default function SignUpPage() {
++  return (
++    <>
++      <h1 className="mb-1 text-lg font-semibold">Criar conta</h1>
++      <p className="mb-5 text-sm text-muted-foreground">
++        Crie sua conta e sua organização para começar a precificar.
++      </p>
++      <SignUpForm />
++    </>
++  );
++}
+diff --git a/apps/web/src/app/(auth)/entrar/page.tsx b/apps/web/src/app/(auth)/entrar/page.tsx
+new file mode 100644
+index 0000000..77096b4
+--- /dev/null
++++ b/apps/web/src/app/(auth)/entrar/page.tsx
+@@ -0,0 +1,25 @@
++import type { Metadata } from "next";
++import { LoginForm } from "@/features/auth/components/login-form";
++import { safeRedirectPath } from "@/lib/auth/routes";
++
++export const metadata: Metadata = { title: "Entrar" };
++
++export default async function LoginPage({
++  searchParams,
++}: {
++  searchParams: Promise<{ next?: string; erro?: string }>;
++}) {
++  const { next, erro } = await searchParams;
++  return (
++    <>
++      <h1 className="mb-1 text-lg font-semibold">Entrar</h1>
++      <p className="mb-5 text-sm text-muted-foreground">Acesse sua conta para continuar.</p>
++      <LoginForm
++        next={safeRedirectPath(next)}
++        initialError={
++          erro === "link_invalido" ? "Link inválido ou expirado. Solicite um novo." : undefined
++        }
++      />
++    </>
++  );
++}
+diff --git a/apps/web/src/app/(auth)/layout.tsx b/apps/web/src/app/(auth)/layout.tsx
+new file mode 100644
+index 0000000..f6929c1
+--- /dev/null
++++ b/apps/web/src/app/(auth)/layout.tsx
+@@ -0,0 +1,23 @@
++import type { Metadata } from "next";
++import Image from "next/image";
++import Link from "next/link";
++import { ROUTES } from "@/lib/auth/routes";
++
++export const metadata: Metadata = { robots: { index: false } };
++
++export default function AuthLayout({ children }: Readonly<{ children: React.ReactNode }>) {
++  return (
++    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10">
++      <Link href={ROUTES.home} aria-label="SliceProfit — página inicial">
++        <Image
++          src="/brand/sliceprofit-logo.jpeg"
++          alt="SliceProfit"
++          width={160}
++          height={160}
++          priority
++        />
++      </Link>
++      <div className="w-full max-w-sm rounded-lg border bg-card p-6">{children}</div>
++    </main>
++  );
++}
+diff --git a/apps/web/src/app/(auth)/recuperar-senha/page.tsx b/apps/web/src/app/(auth)/recuperar-senha/page.tsx
+new file mode 100644
+index 0000000..4eb1238
+--- /dev/null
++++ b/apps/web/src/app/(auth)/recuperar-senha/page.tsx
+@@ -0,0 +1,16 @@
++import type { Metadata } from "next";
++import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form";
++
++export const metadata: Metadata = { title: "Recuperar senha" };
++
++export default function ForgotPasswordPage() {
++  return (
++    <>
++      <h1 className="mb-1 text-lg font-semibold">Recuperar senha</h1>
++      <p className="mb-5 text-sm text-muted-foreground">
++        Informe seu e-mail e enviaremos um link para criar uma nova senha.
++      </p>
++      <ForgotPasswordForm />
++    </>
++  );
++}
+diff --git a/apps/web/src/app/(auth)/redefinir-senha/page.tsx b/apps/web/src/app/(auth)/redefinir-senha/page.tsx
+new file mode 100644
+index 0000000..95a3965
+--- /dev/null
++++ b/apps/web/src/app/(auth)/redefinir-senha/page.tsx
+@@ -0,0 +1,20 @@
++import type { Metadata } from "next";
++import { redirect } from "next/navigation";
++import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
++import { ROUTES } from "@/lib/auth/routes";
++import { getAuthenticatedUser } from "@/server/auth/session";
++
++export const metadata: Metadata = { title: "Redefinir senha" };
++
++export default async function ResetPasswordPage() {
++  // Só chega aqui quem abriu o link do e-mail (sessão de recuperação); confirma no servidor.
++  if (!(await getAuthenticatedUser())) redirect(ROUTES.forgotPassword);
++
++  return (
++    <>
++      <h1 className="mb-1 text-lg font-semibold">Nova senha</h1>
++      <p className="mb-5 text-sm text-muted-foreground">Escolha uma nova senha para sua conta.</p>
++      <ResetPasswordForm />
++    </>
++  );
++}
+diff --git a/apps/web/src/app/(private)/app/page.tsx b/apps/web/src/app/(private)/app/page.tsx
+new file mode 100644
+index 0000000..54627cb
+--- /dev/null
++++ b/apps/web/src/app/(private)/app/page.tsx
+@@ -0,0 +1,19 @@
++import type { Metadata } from "next";
++import { requireAccount } from "@/server/auth/session";
++
++export const metadata: Metadata = { title: "Início" };
++
++export default async function AppHomePage() {
++  // Cada página privada confirma a sessão por conta própria; o layout não re-executa a cada navegação.
++  const account = await requireAccount();
++
++  return (
++    <main className="mx-auto max-w-3xl px-6 py-10">
++      <h1 className="text-xl font-semibold">Olá, {account.user.name}</h1>
++      <p className="mt-2 text-sm text-muted-foreground">
++        Organização: {account.organization.name}. As funcionalidades de precificação chegam nas
++        próximas fases.
++      </p>
++    </main>
++  );
++}
+diff --git a/apps/web/src/app/(private)/layout.tsx b/apps/web/src/app/(private)/layout.tsx
+new file mode 100644
+index 0000000..e7e5daa
+--- /dev/null
++++ b/apps/web/src/app/(private)/layout.tsx
+@@ -0,0 +1,24 @@
++import type { Metadata } from "next";
++import { Button } from "@/components/ui/button";
++import { signOutAction } from "@/server/actions/auth";
++import { requireAccount } from "@/server/auth/session";
++
++export const metadata: Metadata = { robots: { index: false } };
++
++export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
++  const account = await requireAccount();
++
++  return (
++    <div className="min-h-dvh">
++      <header className="flex items-center justify-between border-b px-6 py-3">
++        <span className="text-sm font-medium">{account.organization.name}</span>
++        <form action={signOutAction}>
++          <Button type="submit" variant="ghost" size="sm">
++            Sair
++          </Button>
++        </form>
++      </header>
++      {children}
++    </div>
++  );
++}
+diff --git a/apps/web/src/app/auth/callback/route.ts b/apps/web/src/app/auth/callback/route.ts
+new file mode 100644
+index 0000000..f717bf9
+--- /dev/null
++++ b/apps/web/src/app/auth/callback/route.ts
+@@ -0,0 +1,21 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { ROUTES, safeRedirectPath } from "@/lib/auth/routes";
++import { getSupabaseEnv } from "@/lib/env/supabase";
++import { createSupabaseServerClient } from "@/server/supabase/server";
++
++/**
++ * Destino dos links enviados por e-mail (confirmação de cadastro e recuperação de senha):
++ * troca o `code` (PKCE) por uma sessão e segue para `next`, sempre um caminho interno.
++ */
++export async function GET(request: NextRequest) {
++  const { NEXT_PUBLIC_APP_URL } = getSupabaseEnv();
++  const code = request.nextUrl.searchParams.get("code");
++  const next = safeRedirectPath(request.nextUrl.searchParams.get("next"));
++
++  if (code) {
++    const supabase = await createSupabaseServerClient();
++    const { error } = await supabase.auth.exchangeCodeForSession(code);
++    if (!error) return NextResponse.redirect(new URL(next, NEXT_PUBLIC_APP_URL));
++  }
++  return NextResponse.redirect(new URL(`${ROUTES.login}?erro=link_invalido`, NEXT_PUBLIC_APP_URL));
++}
+diff --git a/apps/web/src/app/page.tsx b/apps/web/src/app/page.tsx
+index 227133d..8273014 100644
+--- a/apps/web/src/app/page.tsx
++++ b/apps/web/src/app/page.tsx
+@@ -1,4 +1,7 @@
+ import Image from "next/image";
++import Link from "next/link";
++import { buttonVariants } from "@/components/ui/button";
++import { ROUTES } from "@/lib/auth/routes";
+ 
+ export default function HomePage() {
+   return (
+@@ -14,6 +17,14 @@ export default function HomePage() {
+         Plataforma de precificação para impressão 3D. Fundação técnica do projeto concluída; as
+         funcionalidades chegam nas próximas fases.
+       </p>
++      <div className="flex gap-3">
++        <Link href={ROUTES.login} className={buttonVariants()}>
++          Entrar
++        </Link>
++        <Link href={ROUTES.signUp} className={buttonVariants({ variant: "outline" })}>
++          Criar conta
++        </Link>
++      </div>
+     </main>
+   );
+ }
+diff --git a/apps/web/src/components/ui/alert.tsx b/apps/web/src/components/ui/alert.tsx
+new file mode 100644
+index 0000000..0e29749
+--- /dev/null
++++ b/apps/web/src/components/ui/alert.tsx
+@@ -0,0 +1,28 @@
++import * as React from "react";
++import { cva, type VariantProps } from "class-variance-authority";
++import { cn } from "@/lib/utils";
++
++const alertVariants = cva("rounded-md border px-3 py-2 text-sm", {
++  variants: {
++    variant: {
++      destructive: "border-destructive/40 bg-destructive/10 text-destructive",
++      success: "border-primary/40 bg-primary/10 text-foreground",
++    },
++  },
++  defaultVariants: { variant: "destructive" },
++});
++
++type AlertProps = React.ComponentProps<"div"> & VariantProps<typeof alertVariants>;
++
++function Alert({ className, variant, role, ...props }: AlertProps) {
++  const defaultRole = variant === "success" ? "status" : "alert";
++  return (
++    <div
++      role={role ?? defaultRole}
++      className={cn(alertVariants({ variant }), className)}
++      {...props}
++    />
++  );
++}
++
++export { Alert };
+diff --git a/apps/web/src/components/ui/input.tsx b/apps/web/src/components/ui/input.tsx
+new file mode 100644
+index 0000000..9de4ecb
+--- /dev/null
++++ b/apps/web/src/components/ui/input.tsx
+@@ -0,0 +1,17 @@
++import * as React from "react";
++import { cn } from "@/lib/utils";
++
++function Input({ className, type = "text", ...props }: React.ComponentProps<"input">) {
++  return (
++    <input
++      type={type}
++      className={cn(
++        "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
++        className,
++      )}
++      {...props}
++    />
++  );
++}
++
++export { Input };
+diff --git a/apps/web/src/components/ui/label.tsx b/apps/web/src/components/ui/label.tsx
+new file mode 100644
+index 0000000..f059dfe
+--- /dev/null
++++ b/apps/web/src/components/ui/label.tsx
+@@ -0,0 +1,8 @@
++import * as React from "react";
++import { cn } from "@/lib/utils";
++
++function Label({ className, ...props }: React.ComponentProps<"label">) {
++  return <label className={cn("text-sm leading-none font-medium", className)} {...props} />;
++}
++
++export { Label };
+diff --git a/apps/web/src/features/auth/components/field.tsx b/apps/web/src/features/auth/components/field.tsx
+new file mode 100644
+index 0000000..1d0ab81
+--- /dev/null
++++ b/apps/web/src/features/auth/components/field.tsx
+@@ -0,0 +1,45 @@
++import type { ReactNode } from "react";
++import type { FieldErrors, UseFormSetError, FieldValues, Path } from "react-hook-form";
++import { Label } from "@/components/ui/label";
++import type { FieldErrors as ServerFieldErrors } from "../types";
++
++type FieldProps = { id: string; label: string; error?: string; children: ReactNode };
++
++/** Rótulo + controle + mensagem de erro associada (aria-describedby é definido no controle). */
++export function Field({ id, label, error, children }: FieldProps) {
++  return (
++    <div className="grid gap-1.5">
++      <Label htmlFor={id}>{label}</Label>
++      {children}
++      {error ? (
++        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
++          {error}
++        </p>
++      ) : null}
++    </div>
++  );
++}
++
++export function fieldA11y(id: string, error?: string) {
++  return {
++    id,
++    "aria-invalid": error ? true : undefined,
++    "aria-describedby": error ? `${id}-error` : undefined,
++  };
++}
++
++export function firstError<T extends FieldValues>(errors: FieldErrors<T>, name: Path<T>) {
++  const entry = errors[name];
++  return typeof entry?.message === "string" ? entry.message : undefined;
++}
++
++/** Aplica no formulário os erros de campo devolvidos pelo servidor. */
++export function applyServerFieldErrors<T extends FieldValues>(
++  setError: UseFormSetError<T>,
++  fieldErrors: ServerFieldErrors | undefined,
++) {
++  for (const [name, messages] of Object.entries(fieldErrors ?? {})) {
++    const message = messages?.[0];
++    if (message) setError(name as Path<T>, { type: "server", message });
++  }
++}
+diff --git a/apps/web/src/features/auth/components/forgot-password-form.tsx b/apps/web/src/features/auth/components/forgot-password-form.tsx
+new file mode 100644
+index 0000000..04b1b2f
+--- /dev/null
++++ b/apps/web/src/features/auth/components/forgot-password-form.tsx
+@@ -0,0 +1,62 @@
++"use client";
++
++import { useState, useTransition } from "react";
++import Link from "next/link";
++import { zodResolver } from "@hookform/resolvers/zod";
++import { useForm } from "react-hook-form";
++import { Alert } from "@/components/ui/alert";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { ROUTES } from "@/lib/auth/routes";
++import { requestPasswordResetAction } from "@/server/actions/auth";
++import { forgotPasswordSchema, type ForgotPasswordInput } from "../schemas";
++import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
++
++export function ForgotPasswordForm() {
++  const [done, setDone] = useState(false);
++  const [pending, startTransition] = useTransition();
++  const form = useForm<ForgotPasswordInput>({
++    resolver: zodResolver(forgotPasswordSchema),
++    defaultValues: { email: "" },
++  });
++  const emailError = firstError(form.formState.errors, "email");
++
++  const onSubmit = form.handleSubmit((values) => {
++    startTransition(async () => {
++      const result = await requestPasswordResetAction(values);
++      if (result.ok) setDone(true);
++      else applyServerFieldErrors(form.setError, result.fieldErrors);
++    });
++  });
++
++  return (
++    <div className="grid gap-4">
++      {done ? (
++        <Alert variant="success">
++          Se esse e-mail estiver cadastrado, você receberá em instantes um link para redefinir a
++          senha.
++        </Alert>
++      ) : (
++        <form onSubmit={onSubmit} noValidate className="grid gap-4">
++          <Field id="email" label="E-mail" error={emailError}>
++            <Input
++              type="email"
++              autoComplete="email"
++              {...fieldA11y("email", emailError)}
++              {...form.register("email")}
++            />
++          </Field>
++          <Button type="submit" disabled={pending}>
++            {pending ? "Enviando…" : "Enviar link"}
++          </Button>
++        </form>
++      )}
++      <Link
++        href={ROUTES.login}
++        className="text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
++      >
++        Voltar ao login
++      </Link>
++    </div>
++  );
++}
+diff --git a/apps/web/src/features/auth/components/login-form.test.tsx b/apps/web/src/features/auth/components/login-form.test.tsx
+new file mode 100644
+index 0000000..c9828f4
+--- /dev/null
++++ b/apps/web/src/features/auth/components/login-form.test.tsx
+@@ -0,0 +1,53 @@
++import { fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const signInAction = vi.fn();
++vi.mock("@/server/actions/auth", () => ({ signInAction: (...a: unknown[]) => signInAction(...a) }));
++
++import { LoginForm } from "./login-form";
++
++function fill(label: string, value: string) {
++  fireEvent.change(screen.getByLabelText(label), { target: { value } });
++}
++
++beforeEach(() => vi.clearAllMocks());
++
++describe("LoginForm", () => {
++  it("mostra erros de validação e não chama o servidor", async () => {
++    render(<LoginForm />);
++    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
++    expect(await screen.findByText("Informe um e-mail válido.")).toBeInTheDocument();
++    expect(screen.getByText("Informe sua senha.")).toBeInTheDocument();
++    expect(screen.getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true");
++    expect(signInAction).not.toHaveBeenCalled();
++  });
++
++  it("envia os dados (com o destino) e exibe o erro devolvido pelo servidor", async () => {
++    signInAction.mockResolvedValue({ ok: false, error: "E-mail ou senha incorretos." });
++    render(<LoginForm next="/app/x" />);
++    fill("E-mail", "ana@exemplo.com");
++    fill("Senha", "segredo");
++    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
++
++    expect(await screen.findByRole("alert")).toHaveTextContent("E-mail ou senha incorretos.");
++    expect(signInAction).toHaveBeenCalledWith({
++      email: "ana@exemplo.com",
++      password: "segredo",
++      next: "/app/x",
++    });
++  });
++
++  it("exibe o erro inicial (link inválido) vindo da página", () => {
++    render(<LoginForm initialError="Link inválido ou expirado." />);
++    expect(screen.getByRole("alert")).toHaveTextContent("Link inválido ou expirado.");
++  });
++
++  it("desabilita o botão enquanto envia", async () => {
++    signInAction.mockReturnValue(new Promise(() => {}));
++    render(<LoginForm />);
++    fill("E-mail", "ana@exemplo.com");
++    fill("Senha", "segredo");
++    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
++    await waitFor(() => expect(screen.getByRole("button", { name: "Entrando…" })).toBeDisabled());
++  });
++});
+diff --git a/apps/web/src/features/auth/components/login-form.tsx b/apps/web/src/features/auth/components/login-form.tsx
+new file mode 100644
+index 0000000..7cdd00f
+--- /dev/null
++++ b/apps/web/src/features/auth/components/login-form.tsx
+@@ -0,0 +1,76 @@
++"use client";
++
++import { useState, useTransition } from "react";
++import Link from "next/link";
++import { zodResolver } from "@hookform/resolvers/zod";
++import { useForm } from "react-hook-form";
++import { Alert } from "@/components/ui/alert";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { ROUTES } from "@/lib/auth/routes";
++import { signInAction } from "@/server/actions/auth";
++import { loginSchema, type LoginInput } from "../schemas";
++import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
++
++export function LoginForm({ next, initialError }: { next?: string; initialError?: string }) {
++  const [serverError, setServerError] = useState<string | undefined>(initialError);
++  const [pending, startTransition] = useTransition();
++  const form = useForm<LoginInput>({
++    resolver: zodResolver(loginSchema),
++    defaultValues: { email: "", password: "" },
++  });
++  const { errors } = form.formState;
++
++  const onSubmit = form.handleSubmit((values) => {
++    setServerError(undefined);
++    startTransition(async () => {
++      const result = await signInAction({ ...values, next });
++      if (result && !result.ok) {
++        setServerError(result.error);
++        applyServerFieldErrors(form.setError, result.fieldErrors);
++      }
++    });
++  });
++
++  const emailError = firstError(errors, "email");
++  const passwordError = firstError(errors, "password");
++
++  return (
++    <form onSubmit={onSubmit} noValidate className="grid gap-4">
++      {serverError ? <Alert>{serverError}</Alert> : null}
++      <Field id="email" label="E-mail" error={emailError}>
++        <Input
++          type="email"
++          autoComplete="email"
++          {...fieldA11y("email", emailError)}
++          {...form.register("email")}
++        />
++      </Field>
++      <Field id="password" label="Senha" error={passwordError}>
++        <Input
++          type="password"
++          autoComplete="current-password"
++          {...fieldA11y("password", passwordError)}
++          {...form.register("password")}
++        />
++      </Field>
++      <Button type="submit" disabled={pending}>
++        {pending ? "Entrando…" : "Entrar"}
++      </Button>
++      <div className="flex justify-between text-sm text-muted-foreground">
++        <Link
++          href={ROUTES.forgotPassword}
++          className="underline-offset-4 hover:text-foreground hover:underline"
++        >
++          Esqueci a senha
++        </Link>
++        <Link
++          href={ROUTES.signUp}
++          className="underline-offset-4 hover:text-foreground hover:underline"
++        >
++          Criar conta
++        </Link>
++      </div>
++    </form>
++  );
++}
+diff --git a/apps/web/src/features/auth/components/reset-password-form.tsx b/apps/web/src/features/auth/components/reset-password-form.tsx
+new file mode 100644
+index 0000000..6f97a4d
+--- /dev/null
++++ b/apps/web/src/features/auth/components/reset-password-form.tsx
+@@ -0,0 +1,59 @@
++"use client";
++
++import { useState, useTransition } from "react";
++import { zodResolver } from "@hookform/resolvers/zod";
++import { useForm } from "react-hook-form";
++import { Alert } from "@/components/ui/alert";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { updatePasswordAction } from "@/server/actions/auth";
++import { resetPasswordSchema, type ResetPasswordInput } from "../schemas";
++import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
++
++export function ResetPasswordForm() {
++  const [serverError, setServerError] = useState<string>();
++  const [pending, startTransition] = useTransition();
++  const form = useForm<ResetPasswordInput>({
++    resolver: zodResolver(resetPasswordSchema),
++    defaultValues: { password: "", confirmPassword: "" },
++  });
++  const { errors } = form.formState;
++  const passwordError = firstError(errors, "password");
++  const confirmError = firstError(errors, "confirmPassword");
++
++  const onSubmit = form.handleSubmit((values) => {
++    setServerError(undefined);
++    startTransition(async () => {
++      const result = await updatePasswordAction(values);
++      if (result && !result.ok) {
++        setServerError(result.error);
++        applyServerFieldErrors(form.setError, result.fieldErrors);
++      }
++    });
++  });
++
++  return (
++    <form onSubmit={onSubmit} noValidate className="grid gap-4">
++      {serverError ? <Alert>{serverError}</Alert> : null}
++      <Field id="password" label="Nova senha (8 a 72 caracteres)" error={passwordError}>
++        <Input
++          type="password"
++          autoComplete="new-password"
++          {...fieldA11y("password", passwordError)}
++          {...form.register("password")}
++        />
++      </Field>
++      <Field id="confirmPassword" label="Confirmar nova senha" error={confirmError}>
++        <Input
++          type="password"
++          autoComplete="new-password"
++          {...fieldA11y("confirmPassword", confirmError)}
++          {...form.register("confirmPassword")}
++        />
++      </Field>
++      <Button type="submit" disabled={pending}>
++        {pending ? "Salvando…" : "Salvar nova senha"}
++      </Button>
++    </form>
++  );
++}
+diff --git a/apps/web/src/features/auth/components/sign-up-form.tsx b/apps/web/src/features/auth/components/sign-up-form.tsx
+new file mode 100644
+index 0000000..4d96797
+--- /dev/null
++++ b/apps/web/src/features/auth/components/sign-up-form.tsx
+@@ -0,0 +1,113 @@
++"use client";
++
++import { useState, useTransition } from "react";
++import Link from "next/link";
++import { zodResolver } from "@hookform/resolvers/zod";
++import { useForm } from "react-hook-form";
++import { Alert } from "@/components/ui/alert";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { ROUTES } from "@/lib/auth/routes";
++import { signUpAction } from "@/server/actions/auth";
++import { signUpSchema, type SignUpInput } from "../schemas";
++import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
++
++export function SignUpForm() {
++  const [serverError, setServerError] = useState<string>();
++  const [sentTo, setSentTo] = useState<string>();
++  const [pending, startTransition] = useTransition();
++  const form = useForm<SignUpInput>({
++    resolver: zodResolver(signUpSchema),
++    defaultValues: { name: "", organizationName: "", email: "", password: "", confirmPassword: "" },
++  });
++  const { errors } = form.formState;
++
++  const onSubmit = form.handleSubmit((values) => {
++    setServerError(undefined);
++    startTransition(async () => {
++      const result = await signUpAction(values);
++      if (!result) return;
++      if (result.ok) {
++        setSentTo(values.email);
++      } else {
++        setServerError(result.error);
++        applyServerFieldErrors(form.setError, result.fieldErrors);
++      }
++    });
++  });
++
++  if (sentTo) {
++    return (
++      <div className="grid gap-4">
++        <Alert variant="success">
++          Enviamos um link de confirmação para <strong>{sentTo}</strong>. Abra o e-mail para ativar
++          sua conta e depois entre. Se não chegar, verifique o spam.
++        </Alert>
++        <Link
++          href={ROUTES.login}
++          className="text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
++        >
++          Ir para o login
++        </Link>
++      </div>
++    );
++  }
++
++  const e = {
++    name: firstError(errors, "name"),
++    organizationName: firstError(errors, "organizationName"),
++    email: firstError(errors, "email"),
++    password: firstError(errors, "password"),
++    confirmPassword: firstError(errors, "confirmPassword"),
++  };
++
++  return (
++    <form onSubmit={onSubmit} noValidate className="grid gap-4">
++      {serverError ? <Alert>{serverError}</Alert> : null}
++      <Field id="name" label="Seu nome" error={e.name}>
++        <Input autoComplete="name" {...fieldA11y("name", e.name)} {...form.register("name")} />
++      </Field>
++      <Field id="organizationName" label="Nome da sua organização" error={e.organizationName}>
++        <Input
++          autoComplete="organization"
++          placeholder="Ex.: Oficina 3D do João"
++          {...fieldA11y("organizationName", e.organizationName)}
++          {...form.register("organizationName")}
++        />
++      </Field>
++      <Field id="email" label="E-mail" error={e.email}>
++        <Input
++          type="email"
++          autoComplete="email"
++          {...fieldA11y("email", e.email)}
++          {...form.register("email")}
++        />
++      </Field>
++      <Field id="password" label="Senha (8 a 72 caracteres)" error={e.password}>
++        <Input
++          type="password"
++          autoComplete="new-password"
++          {...fieldA11y("password", e.password)}
++          {...form.register("password")}
++        />
++      </Field>
++      <Field id="confirmPassword" label="Confirmar senha" error={e.confirmPassword}>
++        <Input
++          type="password"
++          autoComplete="new-password"
++          {...fieldA11y("confirmPassword", e.confirmPassword)}
++          {...form.register("confirmPassword")}
++        />
++      </Field>
++      <Button type="submit" disabled={pending}>
++        {pending ? "Criando conta…" : "Criar conta"}
++      </Button>
++      <p className="text-center text-sm text-muted-foreground">
++        Já tem conta?{" "}
++        <Link href={ROUTES.login} className="underline underline-offset-4 hover:text-foreground">
++          Entrar
++        </Link>
++      </p>
++    </form>
++  );
++}
+diff --git a/apps/web/src/features/auth/schemas.test.ts b/apps/web/src/features/auth/schemas.test.ts
+new file mode 100644
+index 0000000..4d64515
+--- /dev/null
++++ b/apps/web/src/features/auth/schemas.test.ts
+@@ -0,0 +1,56 @@
++import { describe, expect, it } from "vitest";
++import { forgotPasswordSchema, loginSchema, resetPasswordSchema, signUpSchema } from "./schemas";
++
++const validSignUp = {
++  name: "Ana",
++  organizationName: "Oficina 3D",
++  email: "ana@exemplo.com",
++  password: "senha-segura-1",
++  confirmPassword: "senha-segura-1",
++};
++
++describe("schemas de autenticação", () => {
++  it("normaliza e-mail (espaços e maiúsculas)", () => {
++    expect(forgotPasswordSchema.parse({ email: "  ANA@Exemplo.COM " }).email).toBe(
++      "ana@exemplo.com",
++    );
++  });
++
++  it("rejeita e-mail inválido", () => {
++    expect(forgotPasswordSchema.safeParse({ email: "ana@" }).success).toBe(false);
++  });
++
++  it("login exige senha preenchida", () => {
++    expect(loginSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(false);
++  });
++
++  it("cadastro válido passa", () => {
++    expect(signUpSchema.safeParse(validSignUp).success).toBe(true);
++  });
++
++  it.each([
++    ["senha curta", { password: "1234567", confirmPassword: "1234567" }],
++    ["senha acima de 72", { password: "a".repeat(73), confirmPassword: "a".repeat(73) }],
++    ["nome vazio", { name: "   " }],
++    ["organização vazia", { organizationName: "" }],
++    ["organização longa", { organizationName: "x".repeat(121) }],
++  ])("cadastro rejeita %s", (_label, override) => {
++    expect(signUpSchema.safeParse({ ...validSignUp, ...override }).success).toBe(false);
++  });
++
++  it("aponta a confirmação de senha divergente no campo certo", () => {
++    const result = signUpSchema.safeParse({ ...validSignUp, confirmPassword: "outra-coisa-1" });
++    expect(result.success).toBe(false);
++    expect(result.error?.issues[0]?.path).toEqual(["confirmPassword"]);
++  });
++
++  it("redefinição valida tamanho e confirmação", () => {
++    expect(
++      resetPasswordSchema.safeParse({ password: "novasenha1", confirmPassword: "novasenha1" })
++        .success,
++    ).toBe(true);
++    expect(
++      resetPasswordSchema.safeParse({ password: "novasenha1", confirmPassword: "x" }).success,
++    ).toBe(false);
++  });
++});
+diff --git a/apps/web/src/features/auth/schemas.ts b/apps/web/src/features/auth/schemas.ts
+new file mode 100644
+index 0000000..1c51784
+--- /dev/null
++++ b/apps/web/src/features/auth/schemas.ts
+@@ -0,0 +1,41 @@
++import { z } from "zod";
++import { organizationNameSchema, personNameSchema } from "@/lib/validation/names";
++
++const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido."));
++
++// 72 bytes é o limite do bcrypt usado pelo Supabase Auth.
++const newPasswordSchema = z
++  .string()
++  .min(8, "A senha deve ter pelo menos 8 caracteres.")
++  .max(72, "A senha deve ter no máximo 72 caracteres.");
++
++const passwordsMatch = <T extends { password: string; confirmPassword: string }>(value: T) =>
++  value.password === value.confirmPassword;
++const mismatch = { path: ["confirmPassword"], message: "As senhas não coincidem." };
++
++export const loginSchema = z.object({
++  email: emailSchema,
++  password: z.string().min(1, "Informe sua senha."),
++  next: z.string().optional(),
++});
++
++export const signUpSchema = z
++  .object({
++    name: personNameSchema,
++    organizationName: organizationNameSchema,
++    email: emailSchema,
++    password: newPasswordSchema,
++    confirmPassword: z.string(),
++  })
++  .refine(passwordsMatch, mismatch);
++
++export const forgotPasswordSchema = z.object({ email: emailSchema });
++
++export const resetPasswordSchema = z
++  .object({ password: newPasswordSchema, confirmPassword: z.string() })
++  .refine(passwordsMatch, mismatch);
++
++export type LoginInput = z.input<typeof loginSchema>;
++export type SignUpInput = z.input<typeof signUpSchema>;
++export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
++export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
+diff --git a/apps/web/src/features/auth/types.ts b/apps/web/src/features/auth/types.ts
+new file mode 100644
+index 0000000..e411bd3
+--- /dev/null
++++ b/apps/web/src/features/auth/types.ts
+@@ -0,0 +1,6 @@
++export type FieldErrors = Record<string, string[] | undefined>;
++
++/** Resultado das Server Actions de autenticação. Em caso de sucesso com navegação, a action redireciona. */
++export type ActionResult =
++  | { ok: true; nextStep?: "confirm_email" }
++  | { ok: false; error?: string; fieldErrors?: FieldErrors };
+diff --git a/apps/web/src/lib/auth/routes.test.ts b/apps/web/src/lib/auth/routes.test.ts
+new file mode 100644
+index 0000000..b310c9b
+--- /dev/null
++++ b/apps/web/src/lib/auth/routes.test.ts
+@@ -0,0 +1,51 @@
++import { describe, expect, it } from "vitest";
++import { resolveAuthRedirect, safeRedirectPath } from "./routes";
++
++describe("safeRedirectPath", () => {
++  it.each(["/app", "/app/orcamentos?id=1", "/redefinir-senha"])("aceita %s", (value) => {
++    expect(safeRedirectPath(value)).toBe(value);
++  });
++
++  it.each([
++    "https://evil.com",
++    "//evil.com",
++    "/\\evil.com",
++    "javascript:alert(1)",
++    "app",
++    "",
++    "/ok\nSet-Cookie: x=1",
++    undefined,
++    null,
++    42,
++  ])("rejeita %s", (value) => {
++    expect(safeRedirectPath(value)).toBe("/app");
++  });
++
++  it("usa o fallback informado", () => {
++    expect(safeRedirectPath("//x", "/entrar")).toBe("/entrar");
++  });
++});
++
++describe("resolveAuthRedirect", () => {
++  it("visitante em área privada vai para o login guardando o destino", () => {
++    expect(resolveAuthRedirect("/app", false)).toBe("/entrar?next=%2Fapp");
++    expect(resolveAuthRedirect("/app/x", false)).toBe("/entrar?next=%2Fapp%2Fx");
++  });
++
++  it("não confunde rotas parecidas com /app", () => {
++    expect(resolveAuthRedirect("/application", false)).toBeNull();
++    expect(resolveAuthRedirect("/", false)).toBeNull();
++  });
++
++  it("redefinir senha exige sessão de recuperação", () => {
++    expect(resolveAuthRedirect("/redefinir-senha", false)).toBe("/recuperar-senha");
++    expect(resolveAuthRedirect("/redefinir-senha", true)).toBeNull();
++  });
++
++  it("logado não volta para telas de visitante", () => {
++    for (const path of ["/entrar", "/cadastrar", "/recuperar-senha"]) {
++      expect(resolveAuthRedirect(path, true)).toBe("/app");
++    }
++    expect(resolveAuthRedirect("/app", true)).toBeNull();
++  });
++});
+diff --git a/apps/web/src/lib/auth/routes.ts b/apps/web/src/lib/auth/routes.ts
+new file mode 100644
+index 0000000..d628eb2
+--- /dev/null
++++ b/apps/web/src/lib/auth/routes.ts
+@@ -0,0 +1,40 @@
++export const ROUTES = {
++  home: "/",
++  login: "/entrar",
++  signUp: "/cadastrar",
++  forgotPassword: "/recuperar-senha",
++  resetPassword: "/redefinir-senha",
++  app: "/app",
++  authCallback: "/auth/callback",
++} as const;
++
++const GUEST_ONLY = new Set<string>([ROUTES.login, ROUTES.signUp, ROUTES.forgotPassword]);
++
++function isPrivate(pathname: string) {
++  return pathname === ROUTES.app || pathname.startsWith(`${ROUTES.app}/`);
++}
++
++/**
++ * Decide o redirecionamento "otimista" do proxy a partir do estado de login. A verificação que
++ * vale é feita no servidor (requireAccount); isto só poupa uma ida à página.
++ */
++export function resolveAuthRedirect(pathname: string, isAuthenticated: boolean): string | null {
++  if (!isAuthenticated) {
++    if (isPrivate(pathname)) return `${ROUTES.login}?next=${encodeURIComponent(pathname)}`;
++    if (pathname === ROUTES.resetPassword) return ROUTES.forgotPassword;
++    return null;
++  }
++  if (GUEST_ONLY.has(pathname)) return ROUTES.app;
++  return null;
++}
++
++/**
++ * Aceita apenas caminhos relativos internos. Bloqueia URLs absolutas, "//host", "/\host" e
++ * esquemas, evitando open redirect via parâmetro `next`.
++ */
++export function safeRedirectPath(value: unknown, fallback: string = ROUTES.app): string {
++  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return fallback;
++  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
++  if (/[\u0000-\u001f]/.test(value)) return fallback;
++  return value;
++}
+diff --git a/apps/web/src/lib/env/schema.test.ts b/apps/web/src/lib/env/schema.test.ts
+index 469f9bc..f0aeda6 100644
+--- a/apps/web/src/lib/env/schema.test.ts
++++ b/apps/web/src/lib/env/schema.test.ts
+@@ -1,6 +1,6 @@
+ // @vitest-environment node
+ import { describe, expect, it } from "vitest";
+-import { EnvValidationError, parseServerEnv } from "./schema";
++import { EnvValidationError, parseServerEnv, parseSupabaseEnv } from "./schema";
+ 
+ const validUrl = "postgresql://user:senha-secreta@localhost:5432/db";
+ 
+@@ -26,3 +26,26 @@ describe("parseServerEnv", () => {
+     expect(message).not.toContain("segredo-que-nao-pode-vazar");
+   });
+ });
++
++describe("parseSupabaseEnv", () => {
++  const valid = {
++    NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
++    NEXT_PUBLIC_SUPABASE_ANON_KEY: "chave-publica",
++    NEXT_PUBLIC_APP_URL: "http://localhost:3000",
++  };
++
++  it("aceita configuração completa", () => {
++    expect(parseSupabaseEnv(valid).NEXT_PUBLIC_APP_URL).toBe("http://localhost:3000");
++  });
++
++  it("lista os nomes das variáveis ausentes, sem valores", () => {
++    expect(() => parseSupabaseEnv({ NEXT_PUBLIC_SUPABASE_URL: "nao-e-url-secreta" })).toThrowError(
++      /NEXT_PUBLIC_SUPABASE_ANON_KEY.*NEXT_PUBLIC_APP_URL|NEXT_PUBLIC_SUPABASE_URL/,
++    );
++    try {
++      parseSupabaseEnv({ NEXT_PUBLIC_SUPABASE_URL: "nao-e-url-secreta" });
++    } catch (error) {
++      expect((error as Error).message).not.toContain("nao-e-url-secreta");
++    }
++  });
++});
+diff --git a/apps/web/src/lib/env/schema.ts b/apps/web/src/lib/env/schema.ts
+index 2654595..397deda 100644
+--- a/apps/web/src/lib/env/schema.ts
++++ b/apps/web/src/lib/env/schema.ts
+@@ -15,6 +15,19 @@ export const serverEnvSchema = z.object({
+ 
+ export type ServerEnv = z.infer<typeof serverEnvSchema>;
+ 
++/**
++ * Supabase Auth. Lidas apenas no servidor (proxy, Server Actions, Route Handlers); o navegador
++ * não fala com o Supabase. Nunca configure a chave service_role.
++ */
++export const supabaseEnvSchema = z.object({
++  NEXT_PUBLIC_SUPABASE_URL: z.url("deve ser uma URL (https://<projeto>.supabase.co)"),
++  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1, "chave pública (anon/publishable) ausente"),
++  // Origem pública do app, usada nos links de e-mail (confirmação e recuperação de senha).
++  NEXT_PUBLIC_APP_URL: z.url("deve ser a URL pública do app (http://localhost:3000)"),
++});
++
++export type SupabaseEnv = z.infer<typeof supabaseEnvSchema>;
++
+ export class EnvValidationError extends Error {
+   constructor(public readonly variables: readonly string[]) {
+     // Lista apenas os NOMES das variáveis: valores podem ser segredos e nunca entram na mensagem.
+@@ -23,11 +36,19 @@ export class EnvValidationError extends Error {
+   }
+ }
+ 
+-export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
+-  const result = serverEnvSchema.safeParse(source);
++function parseEnv<T extends z.ZodType>(schema: T, source: Record<string, string | undefined>) {
++  const result = schema.safeParse(source);
+   if (!result.success) {
+     const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
+     throw new EnvValidationError(names);
+   }
+-  return result.data;
++  return result.data as z.infer<T>;
++}
++
++export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
++  return parseEnv(serverEnvSchema, source);
++}
++
++export function parseSupabaseEnv(source: Record<string, string | undefined>): SupabaseEnv {
++  return parseEnv(supabaseEnvSchema, source);
+ }
+diff --git a/apps/web/src/lib/env/supabase.ts b/apps/web/src/lib/env/supabase.ts
+new file mode 100644
+index 0000000..63958ca
+--- /dev/null
++++ b/apps/web/src/lib/env/supabase.ts
+@@ -0,0 +1,9 @@
++import { parseSupabaseEnv, type SupabaseEnv } from "./schema";
++
++let cached: SupabaseEnv | undefined;
++
++/** Valida na primeira chamada (não no import). Sem "server-only": o proxy também usa. */
++export function getSupabaseEnv(): SupabaseEnv {
++  cached ??= parseSupabaseEnv(process.env);
++  return cached;
++}
+diff --git a/apps/web/src/proxy.ts b/apps/web/src/proxy.ts
+new file mode 100644
+index 0000000..d1eabe0
+--- /dev/null
++++ b/apps/web/src/proxy.ts
+@@ -0,0 +1,11 @@
++import type { NextRequest } from "next/server";
++import { updateSession } from "@/server/supabase/proxy";
++
++export async function proxy(request: NextRequest) {
++  return updateSession(request);
++}
++
++export const config = {
++  // Tudo, exceto arquivos estáticos do Next, imagens otimizadas, ícones e a marca.
++  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|brand/|api/health).*)"],
++};
+diff --git a/apps/web/src/server/actions/auth.test.ts b/apps/web/src/server/actions/auth.test.ts
+new file mode 100644
+index 0000000..9d18cf3
+--- /dev/null
++++ b/apps/web/src/server/actions/auth.test.ts
+@@ -0,0 +1,200 @@
++// @vitest-environment node
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const auth = {
++  signInWithPassword: vi.fn(),
++  signUp: vi.fn(),
++  resetPasswordForEmail: vi.fn(),
++  updateUser: vi.fn(),
++  signOut: vi.fn(),
++};
++const getAuthenticatedUser = vi.fn();
++
++vi.mock("@/server/supabase/server", () => ({
++  createSupabaseServerClient: vi.fn(async () => ({ auth })),
++}));
++vi.mock("@/server/auth/session", () => ({ getAuthenticatedUser: () => getAuthenticatedUser() }));
++vi.mock("next/navigation", () => ({
++  redirect: vi.fn((url: string) => {
++    throw new Error(`NEXT_REDIRECT:${url}`);
++  }),
++}));
++
++import {
++  requestPasswordResetAction,
++  signInAction,
++  signOutAction,
++  signUpAction,
++  updatePasswordAction,
++} from "./auth";
++
++const signUpInput = {
++  name: "Ana",
++  organizationName: "Oficina 3D",
++  email: "Ana@Exemplo.com",
++  password: "senha-segura-1",
++  confirmPassword: "senha-segura-1",
++};
++
++beforeEach(() => {
++  vi.clearAllMocks();
++  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://projeto.supabase.co");
++  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "chave-publica");
++  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.exemplo.com");
++});
++
++describe("signInAction", () => {
++  it("valida a entrada no servidor sem chamar o Supabase", async () => {
++    const result = await signInAction({ email: "invalido", password: "" });
++    expect(result).toMatchObject({ ok: false, fieldErrors: { email: expect.any(Array) } });
++    expect(auth.signInWithPassword).not.toHaveBeenCalled();
++  });
++
++  it("rejeita corpo que não é objeto", async () => {
++    expect(await signInAction(null)).toMatchObject({ ok: false });
++    expect(await signInAction("texto")).toMatchObject({ ok: false });
++  });
++
++  it("credenciais erradas: mensagem genérica", async () => {
++    auth.signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } });
++    const result = await signInAction({ email: "a@b.co", password: "x" });
++    expect(result).toEqual({ ok: false, error: "E-mail ou senha incorretos." });
++  });
++
++  it("sucesso redireciona para o destino interno informado", async () => {
++    auth.signInWithPassword.mockResolvedValue({ error: null });
++    await expect(
++      signInAction({ email: "A@b.co", password: "x", next: "/app/algo" }),
++    ).rejects.toThrow("NEXT_REDIRECT:/app/algo");
++    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "a@b.co", password: "x" });
++  });
++
++  it.each(["https://evil.com", "//evil.com", "javascript:alert(1)"])(
++    "ignora destino externo (%s) e vai para /app",
++    async (next) => {
++      auth.signInWithPassword.mockResolvedValue({ error: null });
++      await expect(signInAction({ email: "a@b.co", password: "x", next })).rejects.toThrow(
++        "NEXT_REDIRECT:/app",
++      );
++    },
++  );
++});
++
++describe("signUpAction", () => {
++  it("envia nomes como metadata e o link de confirmação para o callback", async () => {
++    auth.signUp.mockResolvedValue({ data: { user: { id: "u" }, session: null }, error: null });
++    const result = await signUpAction(signUpInput);
++    expect(result).toEqual({ ok: true, nextStep: "confirm_email" });
++    expect(auth.signUp).toHaveBeenCalledWith({
++      email: "ana@exemplo.com",
++      password: "senha-segura-1",
++      options: {
++        data: { name: "Ana", organization_name: "Oficina 3D" },
++        emailRedirectTo: "https://app.exemplo.com/auth/callback?next=%2Fapp",
++      },
++    });
++  });
++
++  it("com sessão imediata (confirmação desligada) vai para /app", async () => {
++    auth.signUp.mockResolvedValue({
++      data: { user: { id: "u" }, session: { access_token: "t" } },
++      error: null,
++    });
++    await expect(signUpAction(signUpInput)).rejects.toThrow("NEXT_REDIRECT:/app");
++  });
++
++  it("e-mail já cadastrado devolve a mesma resposta de um cadastro novo", async () => {
++    auth.signUp.mockResolvedValue({
++      data: { user: { id: "fake", identities: [] }, session: null },
++      error: null,
++    });
++    const existing = await signUpAction(signUpInput);
++    auth.signUp.mockResolvedValue({
++      data: { user: null, session: null },
++      error: { code: "user_already_exists" },
++    });
++    const existingWithError = await signUpAction(signUpInput);
++    expect(existing).toEqual({ ok: true, nextStep: "confirm_email" });
++    expect(existingWithError).toEqual(existing);
++  });
++
++  it("senha fraca e limite de envio têm mensagens próprias", async () => {
++    auth.signUp.mockResolvedValue({ data: {}, error: { code: "weak_password" } });
++    expect(await signUpAction(signUpInput)).toMatchObject({
++      ok: false,
++      error: expect.stringContaining("fraca"),
++    });
++    auth.signUp.mockResolvedValue({ data: {}, error: { code: "over_email_send_rate_limit" } });
++    expect(await signUpAction(signUpInput)).toMatchObject({
++      ok: false,
++      error: expect.stringContaining("Muitas tentativas"),
++    });
++  });
++
++  it("não chama o Supabase com dados inválidos", async () => {
++    const result = await signUpAction({ ...signUpInput, confirmPassword: "diferente-123" });
++    expect(result).toMatchObject({
++      ok: false,
++      fieldErrors: { confirmPassword: expect.any(Array) },
++    });
++    expect(auth.signUp).not.toHaveBeenCalled();
++  });
++});
++
++describe("requestPasswordResetAction", () => {
++  it("sempre responde ok, exista ou não a conta, e aponta o link para a troca de senha", async () => {
++    auth.resetPasswordForEmail.mockResolvedValue({ error: null });
++    expect(await requestPasswordResetAction({ email: "x@y.co" })).toEqual({ ok: true });
++    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith("x@y.co", {
++      redirectTo: "https://app.exemplo.com/auth/callback?next=%2Fredefinir-senha",
++    });
++
++    const log = vi.spyOn(console, "error").mockImplementation(() => {});
++    auth.resetPasswordForEmail.mockResolvedValue({ error: { code: "over_email_send_rate_limit" } });
++    expect(await requestPasswordResetAction({ email: "x@y.co" })).toEqual({ ok: true });
++    expect(JSON.stringify(log.mock.calls)).not.toContain("x@y.co");
++    log.mockRestore();
++  });
++
++  it("valida o e-mail", async () => {
++    expect(await requestPasswordResetAction({ email: "nao-e-email" })).toMatchObject({ ok: false });
++    expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
++  });
++});
++
++describe("updatePasswordAction", () => {
++  const input = { password: "nova-senha-1", confirmPassword: "nova-senha-1" };
++
++  it("exige sessão", async () => {
++    getAuthenticatedUser.mockResolvedValue(null);
++    expect(await updatePasswordAction(input)).toMatchObject({
++      ok: false,
++      error: expect.stringContaining("Sessão expirada"),
++    });
++    expect(auth.updateUser).not.toHaveBeenCalled();
++  });
++
++  it("troca a senha e vai para /app", async () => {
++    getAuthenticatedUser.mockResolvedValue({ id: "u" });
++    auth.updateUser.mockResolvedValue({ error: null });
++    await expect(updatePasswordAction(input)).rejects.toThrow("NEXT_REDIRECT:/app");
++    expect(auth.updateUser).toHaveBeenCalledWith({ password: "nova-senha-1" });
++  });
++
++  it("senha igual à atual: mensagem específica", async () => {
++    getAuthenticatedUser.mockResolvedValue({ id: "u" });
++    auth.updateUser.mockResolvedValue({ error: { code: "same_password" } });
++    expect(await updatePasswordAction(input)).toMatchObject({
++      ok: false,
++      error: expect.stringContaining("diferente"),
++    });
++  });
++});
++
++describe("signOutAction", () => {
++  it("encerra a sessão e volta ao login", async () => {
++    auth.signOut.mockResolvedValue({ error: null });
++    await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/entrar");
++    expect(auth.signOut).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git a/apps/web/src/server/actions/auth.ts b/apps/web/src/server/actions/auth.ts
+new file mode 100644
+index 0000000..1083a54
+--- /dev/null
++++ b/apps/web/src/server/actions/auth.ts
+@@ -0,0 +1,98 @@
++"use server";
++
++import { redirect } from "next/navigation";
++import { z } from "zod";
++import { ROUTES, safeRedirectPath } from "@/lib/auth/routes";
++import { getSupabaseEnv } from "@/lib/env/supabase";
++import {
++  forgotPasswordSchema,
++  loginSchema,
++  resetPasswordSchema,
++  signUpSchema,
++} from "@/features/auth/schemas";
++import type { ActionResult } from "@/features/auth/types";
++import { authErrorMessage } from "@/server/auth/errors";
++import { getAuthenticatedUser } from "@/server/auth/session";
++import { createSupabaseServerClient } from "@/server/supabase/server";
++
++// As actions recebem `unknown`: qualquer cliente pode chamá-las com qualquer corpo.
++
++function invalid(error: z.ZodError): ActionResult {
++  return { ok: false, fieldErrors: z.flattenError(error).fieldErrors };
++}
++
++function callbackUrl(next: string): string {
++  const { NEXT_PUBLIC_APP_URL } = getSupabaseEnv();
++  return `${NEXT_PUBLIC_APP_URL}${ROUTES.authCallback}?next=${encodeURIComponent(next)}`;
++}
++
++export async function signInAction(input: unknown): Promise<ActionResult> {
++  const parsed = loginSchema.safeParse(input);
++  if (!parsed.success) return invalid(parsed.error);
++
++  const supabase = await createSupabaseServerClient();
++  const { error } = await supabase.auth.signInWithPassword({
++    email: parsed.data.email,
++    password: parsed.data.password,
++  });
++  if (error) return { ok: false, error: authErrorMessage(error) };
++
++  redirect(safeRedirectPath(parsed.data.next));
++}
++
++export async function signUpAction(input: unknown): Promise<ActionResult> {
++  const parsed = signUpSchema.safeParse(input);
++  if (!parsed.success) return invalid(parsed.error);
++
++  const supabase = await createSupabaseServerClient();
++  const { data, error } = await supabase.auth.signUp({
++    email: parsed.data.email,
++    password: parsed.data.password,
++    options: {
++      data: { name: parsed.data.name, organization_name: parsed.data.organizationName },
++      emailRedirectTo: callbackUrl(ROUTES.app),
++    },
++  });
++
++  // E-mail já cadastrado: mesma resposta de um cadastro novo, para não revelar quem tem conta.
++  if (error && error.code !== "user_already_exists") {
++    return { ok: false, error: authErrorMessage(error) };
++  }
++  if (data?.session) redirect(ROUTES.app);
++  return { ok: true, nextStep: "confirm_email" };
++}
++
++export async function requestPasswordResetAction(input: unknown): Promise<ActionResult> {
++  const parsed = forgotPasswordSchema.safeParse(input);
++  if (!parsed.success) return invalid(parsed.error);
++
++  const supabase = await createSupabaseServerClient();
++  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
++    redirectTo: callbackUrl(ROUTES.resetPassword),
++  });
++  // Resposta sempre igual (não revela se o e-mail existe). Registra só o código, nunca o e-mail.
++  if (error) console.error("[auth] resetPasswordForEmail falhou:", error.code ?? error.name);
++  return { ok: true };
++}
++
++export async function updatePasswordAction(input: unknown): Promise<ActionResult> {
++  const parsed = resetPasswordSchema.safeParse(input);
++  if (!parsed.success) return invalid(parsed.error);
++
++  const user = await getAuthenticatedUser();
++  if (!user) {
++    return { ok: false, error: "Sessão expirada. Solicite um novo link de recuperação." };
++  }
++
++  const supabase = await createSupabaseServerClient();
++  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
++  if (error) return { ok: false, error: authErrorMessage(error) };
++
++  redirect(ROUTES.app);
++}
++
++export async function signOutAction(): Promise<void> {
++  const supabase = await createSupabaseServerClient();
++  await supabase.auth.signOut();
++  redirect(ROUTES.login);
++}
+diff --git a/apps/web/src/server/auth/errors.ts b/apps/web/src/server/auth/errors.ts
+new file mode 100644
+index 0000000..082ab95
+--- /dev/null
++++ b/apps/web/src/server/auth/errors.ts
+@@ -0,0 +1,22 @@
++const GENERIC = "Não foi possível concluir a operação. Tente novamente.";
++
++/** Traduz erros do Supabase Auth em mensagens que não revelam a existência de contas. */
++export function authErrorMessage(error: { code?: string } | null | undefined): string {
++  switch (error?.code) {
++    case "invalid_credentials":
++      return "E-mail ou senha incorretos.";
++    case "email_not_confirmed":
++      return "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.";
++    case "over_request_rate_limit":
++    case "over_email_send_rate_limit":
++      return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
++    case "weak_password":
++      return "Essa senha é considerada fraca. Escolha uma senha mais forte.";
++    case "same_password":
++      return "A nova senha deve ser diferente da atual.";
++    case "reauthentication_needed":
++      return "Por segurança, solicite um novo link de recuperação de senha.";
++    default:
++      return GENERIC;
++  }
++}
+diff --git a/apps/web/src/server/auth/session.test.ts b/apps/web/src/server/auth/session.test.ts
+new file mode 100644
+index 0000000..4c8365c
+--- /dev/null
++++ b/apps/web/src/server/auth/session.test.ts
+@@ -0,0 +1,53 @@
++// @vitest-environment node
++import type * as ReactModule from "react";
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const getUser = vi.fn();
++const getOrCreateAccount = vi.fn();
++
++vi.mock("react", async (importOriginal) => {
++  const actual = await importOriginal<typeof ReactModule>();
++  return { ...actual, cache: <T>(fn: T) => fn };
++});
++vi.mock("@/server/supabase/server", () => ({
++  createSupabaseServerClient: async () => ({ auth: { getUser } }),
++}));
++vi.mock("@/server/services/account", () => ({
++  getOrCreateAccount: (...a: unknown[]) => getOrCreateAccount(...a),
++}));
++vi.mock("next/navigation", () => ({
++  redirect: (url: string) => {
++    throw new Error(`NEXT_REDIRECT:${url}`);
++  },
++}));
++
++import { requireAccount } from "./session";
++
++beforeEach(() => vi.clearAllMocks());
++
++describe("requireAccount", () => {
++  it("sem usuário redireciona ao login", async () => {
++    getUser.mockResolvedValue({ data: { user: null }, error: null });
++    await expect(requireAccount()).rejects.toThrow("NEXT_REDIRECT:/entrar");
++    expect(getOrCreateAccount).not.toHaveBeenCalled();
++  });
++
++  it("token inválido (erro do Supabase) redireciona ao login", async () => {
++    getUser.mockResolvedValue({ data: { user: null }, error: { code: "bad_jwt" } });
++    await expect(requireAccount()).rejects.toThrow("NEXT_REDIRECT:/entrar");
++  });
++
++  it("monta o contexto a partir da identidade validada pelo Supabase", async () => {
++    getUser.mockResolvedValue({
++      data: { user: { id: "u-1", email: "ana@x.co", user_metadata: { name: "Ana" } } },
++      error: null,
++    });
++    getOrCreateAccount.mockResolvedValue({ role: "OWNER" });
++    await requireAccount();
++    expect(getOrCreateAccount).toHaveBeenCalledWith({
++      userId: "u-1",
++      email: "ana@x.co",
++      metadata: { name: "Ana" },
++    });
++  });
++});
+diff --git a/apps/web/src/server/auth/session.ts b/apps/web/src/server/auth/session.ts
+new file mode 100644
+index 0000000..a720621
+--- /dev/null
++++ b/apps/web/src/server/auth/session.ts
+@@ -0,0 +1,32 @@
++import "server-only";
++import { cache } from "react";
++import { redirect } from "next/navigation";
++import { ROUTES } from "@/lib/auth/routes";
++import type { AccountContext } from "@/server/repositories/account";
++import { getOrCreateAccount } from "@/server/services/account";
++import { createSupabaseServerClient } from "@/server/supabase/server";
++
++/**
++ * Usuário autenticado, confirmado junto ao Supabase Auth (getUser valida o token no servidor;
++ * cookies sozinhos não são confiáveis). Memoizado por requisição.
++ */
++export const getAuthenticatedUser = cache(async () => {
++  const supabase = await createSupabaseServerClient();
++  const { data, error } = await supabase.auth.getUser();
++  if (error || !data.user) return null;
++  return data.user;
++});
++
++/**
++ * Porta de entrada de toda página/ação privada: exige sessão válida e devolve usuário, organização
++ * e papel resolvidos no servidor. Sessão ausente ou expirada redireciona ao login.
++ */
++export const requireAccount = cache(async (): Promise<AccountContext> => {
++  const user = await getAuthenticatedUser();
++  if (!user?.email) redirect(ROUTES.login);
++  return getOrCreateAccount({
++    userId: user.id,
++    email: user.email,
++    metadata: user.user_metadata,
++  });
++});
+diff --git a/apps/web/src/server/supabase/proxy.ts b/apps/web/src/server/supabase/proxy.ts
+new file mode 100644
+index 0000000..3c9d59f
+--- /dev/null
++++ b/apps/web/src/server/supabase/proxy.ts
+@@ -0,0 +1,48 @@
++import { createServerClient } from "@supabase/ssr";
++import { NextResponse, type NextRequest } from "next/server";
++import { getSupabaseEnv } from "@/lib/env/supabase";
++import { resolveAuthRedirect } from "@/lib/auth/routes";
++
++/**
++ * Renova a sessão do Supabase (cookies) e aplica o redirecionamento otimista de rotas.
++ * A identidade é lida de claims com assinatura verificada (getClaims), nunca de getSession().
++ */
++export async function updateSession(request: NextRequest): Promise<NextResponse> {
++  const env = getSupabaseEnv();
++  let response = NextResponse.next({ request });
++  let cacheHeaders: Record<string, string> = {};
++  let refreshedCookies: { name: string; value: string; options: Record<string, unknown> }[] = [];
++
++  const supabase = createServerClient(
++    env.NEXT_PUBLIC_SUPABASE_URL,
++    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
++    {
++      cookies: {
++        getAll: () => request.cookies.getAll(),
++        setAll: (cookiesToSet, headers) => {
++          cacheHeaders = headers;
++          refreshedCookies = cookiesToSet;
++          for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
++          response = NextResponse.next({ request });
++          for (const { name, value, options } of cookiesToSet) {
++            response.cookies.set(name, value, options);
++          }
++          for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
++        },
++      },
++    },
++  );
++
++  const { data } = await supabase.auth.getClaims();
++  const isAuthenticated = Boolean(data?.claims?.sub);
++
++  const target = resolveAuthRedirect(request.nextUrl.pathname, isAuthenticated);
++  if (!target) return response;
++
++  const redirect = NextResponse.redirect(new URL(target, request.url));
++  // Preserva a sessão renovada e os cabeçalhos anti-cache (evita servir sessão a outro usuário).
++  for (const { name, value, options } of refreshedCookies)
++    redirect.cookies.set(name, value, options);
++  for (const [key, value] of Object.entries(cacheHeaders)) redirect.headers.set(key, value);
++  return redirect;
++}
+diff --git a/apps/web/src/server/supabase/server.ts b/apps/web/src/server/supabase/server.ts
+new file mode 100644
+index 0000000..a2a9477
+--- /dev/null
++++ b/apps/web/src/server/supabase/server.ts
+@@ -0,0 +1,24 @@
++import "server-only";
++import { createServerClient } from "@supabase/ssr";
++import { cookies } from "next/headers";
++import { getSupabaseEnv } from "@/lib/env/supabase";
++
++/** Cliente do Supabase para Server Actions, Route Handlers e Server Components. Um por requisição. */
++export async function createSupabaseServerClient() {
++  const cookieStore = await cookies();
++  const env = getSupabaseEnv();
++
++  return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
++    cookies: {
++      getAll: () => cookieStore.getAll(),
++      setAll: (cookiesToSet) => {
++        try {
++          for (const { name, value, options } of cookiesToSet)
++            cookieStore.set(name, value, options);
++        } catch {
++          // Server Components não podem gravar cookies; o proxy já renova a sessão.
++        }
++      },
++    },
++  });
++}
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 1e205de..77eef41 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -35,6 +35,16 @@ Pastas `features/*`, `server/actions|services|repositories` e `packages/pricing-
+ - Políticas atuais: ler a própria organização/colegas/vínculos; renomear organização só OWNER/ADMIN; sem INSERT/DELETE por usuários; `anon` sem acesso.
+ - Provisionamento: lazy e idempotente (`getOrCreateAccount`), com lock por usuário contra concorrência.
+ 
++## Autenticação (Fase 2b)
++
++- **O navegador não fala com o Supabase.** Cadastro, login, logout e recuperação são Server Actions (`server/actions/auth.ts`); a sessão fica em cookies gerenciados por `@supabase/ssr` no servidor. Não há cliente Supabase de navegador.
++- `src/proxy.ts` (Next 16) renova a sessão e faz o redirecionamento **otimista** de rotas (`lib/auth/routes.ts`), lendo `getClaims()` (assinatura verificada). Cabeçalhos anti-cache do `@supabase/ssr` são aplicados às respostas.
++- **Fonte de verdade:** `requireAccount()` (`server/auth/session.ts`) confirma o usuário com `getUser()`, resolve a organização e o papel no servidor e é chamado por toda página privada (o layout não re-executa a cada navegação).
++- Links de e-mail (confirmação e recuperação) passam por `/auth/callback` (troca de `code` PKCE) e seguem para um `next` sempre interno (`safeRedirectPath`).
++- Formulários (React Hook Form) e servidor usam os **mesmos schemas Zod** (`features/auth/schemas.ts`); as actions recebem `unknown` e validam de novo.
++- Não-enumeração de contas: cadastro e recuperação respondem igual exista ou não o e-mail; login devolve mensagem genérica.
++- Rotas: `/entrar`, `/cadastrar`, `/recuperar-senha`, `/redefinir-senha` (públicas); `/app` (privada).
++
+ ## Segurança e ambiente
+ 
+ - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 5ec8c67..dfbcd5a 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -23,3 +23,10 @@
+ | 19  | `authenticated` sem INSERT/DELETE; membros somente leitura; `ALTER DEFAULT PRIVILEGES ... REVOKE`                                                                                                   | Padrão do Supabase concede tudo a novas tabelas; negar por padrão e conceder só o necessário.                                                                             |
+ | 20  | Testes de integração condicionados a `TEST_DATABASE_URL` (banco `*_test`, recriado a cada execução)                                                                                                 | Rodam no CI com serviço Postgres e localmente sob demanda, sem risco para bancos reais.                                                                                   |
+ | 21  | CSP adiada para a Fase 7                                                                                                                                                                            | Exige nonces e validação em navegador real (indisponível neste ambiente); um CSP errado quebraria a hidratação sem aviso.                                                 |
++| 22  | Autenticação 100% no servidor (sem cliente Supabase no navegador)                                                                                                                                   | Menos superfície de ataque; tokens nunca expostos a JavaScript do cliente; chaves lidas só no servidor.                                                                   |
++| 23  | Proxy decide com `getClaims()`; `getUser()` em `requireAccount()` é a verdade                                                                                                                       | O proxy é uma otimização (UX). Proteção real fica junto de cada página/ação, como recomendado pelo Next.                                                                  |
++| 24  | Fluxo PKCE via `/auth/callback` com `next` sanitizado                                                                                                                                               | Funciona com os e-mails padrão do Supabase; bloqueia open redirect. Limitação: abrir o link no mesmo navegador.                                                           |
++| 25  | Respostas idênticas em cadastro/recuperação; erros de login genéricos                                                                                                                               | Evita enumeração de contas. Exige "Confirm email" ligado no Supabase.                                                                                                     |
++| 26  | Senha de 8 a 72 caracteres                                                                                                                                                                          | 72 = limite do bcrypt do Supabase Auth. Sem verificação de senha vazada (recurso do plano do Supabase).                                                                   |
++| 27  | Rotas em português (`/entrar`, `/cadastrar`, `/app`)                                                                                                                                                | Produto em pt-BR.                                                                                                                                                         |
++| 28  | Variáveis do Supabase obrigatórias em toda requisição (proxy)                                                                                                                                       | Falha explícita no início em vez de erro obscuro; E2E usa valores de exemplo.                                                                                             |
+diff --git a/docs/development-status.md b/docs/development-status.md
+index 496175b..02d578b 100644
+--- a/docs/development-status.md
++++ b/docs/development-status.md
+@@ -1,36 +1,35 @@
+ # Status de desenvolvimento
+ 
+-**Fase atual:** 2 — Autenticação e SaaS. **Concluído:** 2a (multi-tenancy e RLS). **Próximo:** 2b (Supabase Auth, telas e proteção de rotas).
+-Fase 1 (fundação): concluída e validada.
++**Fase atual:** 2 — Autenticação e SaaS. **Código concluído:** 2a (multi-tenancy/RLS) e 2b (autenticação). **Falta:** validação contra um projeto Supabase real (feita por você; roteiro em `docs/supabase-setup.md`).
++Próxima fase: 3 — Cadastros (aguardando autorização).
+ 
+-## Fase 2a — entregue
++## Entregue
+ 
+-Modelos Prisma (`Organization`, `User`, `OrganizationMember`, enum de papéis); migrações `tenancy_tables` e `tenancy_rls`; `withTenant`; `provisionAccount`/`findAccountContext` (repositório); `getOrCreateAccount` (serviço); validação de nomes (Zod); testes de integração; CI com serviço PostgreSQL.
++- **2a:** modelos Prisma, migrações de tabelas e RLS, `withTenant`, provisionamento idempotente, testes de integração com PostgreSQL, CI com serviço Postgres.
++- **2b:** Supabase Auth via Server Actions (cadastro, login, logout, recuperação e redefinição de senha), `proxy.ts`, `requireAccount()`, `/auth/callback`, páginas `/entrar`, `/cadastrar`, `/recuperar-senha`, `/redefinir-senha` e `/app` (protegida), schemas Zod compartilhados, componentes Input/Label/Alert, testes unitários e E2E de guarda de rotas.
+ 
+ ## Validações (PostgreSQL 16 local, Node 22, pnpm 12)
+ 
+-| Verificação                                                      | Resultado                                                    |
+-| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+-| Testes de integração (RLS + provisionamento)                     | 15 passando                                                  |
+-| Teste de mutação (RLS desligado; política sem checagem de papel) | A suíte falhou nos dois casos e voltou a passar ao restaurar |
+-| Demais testes unitários                                          | 9 passando                                                   |
+-
+-Cenários cobertos: isolamento de organização, perfis e vínculos; colegas visíveis; UPDATE de outra organização afeta 0 linhas; OWNER renomeia e MEMBER não; sem INSERT/DELETE; sem claims nada é visível; `anon` negado; `userId` inválido rejeitado; provisionamento idempotente e concorrente (8 chamadas simultâneas, 1 organização).
++| Verificação                                         | Resultado                                                                                                                                                                                                                                                                                    |
++| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| `pnpm check` (format, typecheck, lint, test, build) | OK, com `TEST_DATABASE_URL`                                                                                                                                                                                                                                                                  |
++| Testes web                                          | 78 passando (13 de integração com banco; sem `TEST_DATABASE_URL` ficam _skipped_)                                                                                                                                                                                                            |
++| Mutação do RLS (2a)                                 | Suíte detectou as duas quebras                                                                                                                                                                                                                                                               |
++| Build de produção (Next 16)                         | OK; `Proxy` reconhecido                                                                                                                                                                                                                                                                      |
++| Teste HTTP contra o build (env de exemplo)          | `/app` e `/app/x` → 307 `/entrar?next=…`; `/redefinir-senha` sem sessão → 307 `/recuperar-senha`; páginas públicas 200; callback sem `code` ou com `next=//evil.com` → `/entrar?erro=link_invalido`; cookie de sessão forjado → 307 (sem 500, sem acesso); cabeçalhos de segurança presentes |
++| Sem variáveis do Supabase                           | HTTP 500 com mensagem listando só os nomes das variáveis                                                                                                                                                                                                                                     |
+ 
+ ## Não validado
+ 
+-- **Supabase real** (RLS com `auth.uid()` nativo, FK para `auth.users`, pooler): os testes usam PostgreSQL puro com `auth.uid()` equivalente criado pela migração. Validar após `prisma migrate deploy` (ver pendências).
+-- **`prisma migrate`**: o sandbox não baixa o schema-engine. O SQL das tabelas foi escrito no formato do Prisma e exercitado pelo Prisma Client, mas a ausência de drift não foi checada pela ferramenta.
+-- E2E e CI no GitHub (job com serviço Postgres) ainda não executados.
+-
+-## Pendências (usuário)
+-
+-Aplicar `pnpm exec prisma migrate deploy` no Supabase; conferir com `pnpm exec prisma migrate diff` que não há drift; rodar `pnpm test` com `TEST_DATABASE_URL`.
++- **Fluxos reais com o Supabase** (e-mail de confirmação, login com credenciais reais, recuperação de senha, renovação de sessão): as actions foram testadas com o Supabase simulado. Roteiro manual em `docs/supabase-setup.md`.
++- **Supabase como banco:** RLS com `auth.uid()` nativo, FK para `auth.users`, pooler, `prisma migrate deploy`.
++- **E2E (Playwright)** e **CI no GitHub**: escritos, não executados (Chromium não baixa no sandbox).
++- **Navegador real:** a interação dos formulários foi testada em jsdom; sem teste visual.
+ 
+ ## Problemas conhecidos
+ 
+-ESLint 9 sem suporte upstream (decisão 3). O arquivo `0001-fase-1-fundacao.patch` foi versionado na raiz; pode ser removido (`git rm`).
++ESLint 9 sem suporte upstream (decisão 3). Link de e-mail deve ser aberto no mesmo navegador (PKCE). Sem MFA nem verificação de senha vazada. CSP na Fase 7.
+ 
+ ## Próximo passo
+ 
+-Fase 2b: `@supabase/ssr`, `proxy.ts`, cadastro/login/logout/recuperação de senha, área `/app` protegida validando a sessão no servidor.
++Você: rodar o roteiro de `docs/supabase-setup.md` e relatar. Depois, Fase 3: cadastros (impressoras, materiais, extras, operações, perfis e despesas), todos com `organization_id`, RLS e acesso via `withTenant`.
+diff --git a/docs/supabase-setup.md b/docs/supabase-setup.md
+new file mode 100644
+index 0000000..87959aa
+--- /dev/null
++++ b/docs/supabase-setup.md
+@@ -0,0 +1,29 @@
++# Configuração do Supabase e validação manual da autenticação
++
++## 1. Projeto e variáveis
++
++1. Crie o projeto no Supabase e copie para `apps/web/.env.local` (modelo em `apps/web/.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, a chave pública em `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DATABASE_URL` (pooler, porta 6543) e `DIRECT_URL` (conexão direta). Defina `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
++2. **Não use a chave `service_role`** em lugar nenhum deste projeto.
++3. Aplique o schema: `pnpm exec prisma migrate deploy`.
++
++## 2. Painel do Supabase (Authentication)
++
++- **URL Configuration:** Site URL = `NEXT_PUBLIC_APP_URL`. Em Redirect URLs, adicione `http://localhost:3000/auth/callback` (e o domínio de produção, com `/auth/callback`). Sem isso os links de e-mail são rejeitados.
++- **Providers > Email:** mantenha **Confirm email ligado**. Desligado, o cadastro passa a revelar e-mails já cadastrados e o usuário entra sem confirmar.
++- **Password:** comprimento mínimo 8 (igual ao formulário).
++- **SMTP:** o envio padrão do Supabase tem limite baixo de e-mails por hora; em produção configure SMTP próprio.
++- Os modelos de e-mail padrão funcionam (fluxo PKCE com `code`). Limitação: o link precisa ser aberto no **mesmo navegador** em que o cadastro/recuperação foi iniciado.
++
++## 3. Roteiro de validação manual (nada disto foi testado contra um Supabase real)
++
++1. `pnpm dev`, abra `/cadastrar`, crie a conta A. Deve aparecer "Enviamos um link de confirmação".
++2. Abra o e-mail e clique no link: deve cair em `/app` logado, mostrando "Olá, <nome>" e o nome da organização.
++3. No banco: 1 linha em `users`, 1 em `organizations`, 1 em `organization_members` com `role = OWNER`.
++4. Clique em **Sair**: volta a `/entrar`. Acessar `/app` redireciona para `/entrar?next=%2Fapp`.
++5. Entre com a senha errada: "E-mail ou senha incorretos." Com a correta: `/app`.
++6. Logado, abra `/entrar` e `/cadastrar`: redirecionam para `/app`.
++7. `/recuperar-senha` com o e-mail de A: mensagem neutra; chega o e-mail; o link abre `/redefinir-senha`; salve a nova senha e entre com ela.
++8. Repita o passo 7 com um e-mail inexistente: **mesma** mensagem, nenhum e-mail enviado.
++9. Cadastre de novo o e-mail de A: mesma mensagem do passo 1, sem duplicar organização.
++10. Crie a conta B (outro e-mail): em `/app` aparece apenas a organização de B.
++11. Abra `/auth/callback?code=x&next=//evil.com`: cai em `/entrar?erro=link_invalido`, nunca em outro domínio.
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index cceca49..b4536e1 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -209,12 +209,21 @@ importers:
+ 
+   apps/web:
+     dependencies:
++      '@hookform/resolvers':
++        specifier: 7.0.22
++        version: 7.0.22(@standard-schema/spec@1.1.0)(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)
+       '@prisma/adapter-pg':
+         specifier: 7.10.1
+         version: 7.10.1
+       '@prisma/client':
+         specifier: 7.10.1
+         version: 7.10.1(prisma@7.10.1(@types/node@22.20.8)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3)
++      '@supabase/ssr':
++        specifier: 0.12.7
++        version: 0.12.7(@supabase/supabase-js@2.120.1)
++      '@supabase/supabase-js':
++        specifier: 2.120.1
++        version: 2.120.1
+       class-variance-authority:
+         specifier: 0.7.1
+         version: 0.7.1
+@@ -239,6 +248,9 @@ importers:
+       react-dom:
+         specifier: 19.3.1
+         version: 19.3.1(react@19.3.1)
++      react-hook-form:
++        specifier: 7.93.0
++        version: 7.93.0(@types/react@19.3.4)(react@19.3.1)
+       server-only:
+         specifier: 0.0.1
+         version: 0.0.1
+@@ -454,6 +466,81 @@ packages:
+       '@noble/hashes':
+         optional: true
+ 
++  '@hookform/resolvers@7.0.22':
++    resolution: {integrity: sha512-Wmto+c1F6cpP1NUfGImUqFczpZDvUgpoE7HHXTNDfWVLheLFcoEiXfqC3OQ5YCXyYrBY9I1Sv/N/RXNNTfjCHg==}
++    peerDependencies:
++      '@standard-schema/spec': ^1.0.0
++      '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
++      ajv: ^8.12.0
++      ajv-errors: ^3.0.0
++      ajv-formats: ^2.1.1 || ^3.0.0
++      arktype: ^2.0.0 || ^3.0.0
++      ata-validator: ^1.23.0
++      class-transformer: '>=0.4.0'
++      class-validator: '>=0.12.0'
++      computed-types: ^1.0.0
++      effect: ^4.0.0
++      fluentvalidation-ts: ^3.0.0 || ^4.0.0 || ^5.0.0
++      fp-ts: ^2.7.0
++      io-ts: ^2.0.0
++      joi: ^17.0.0 || ^18.0.0
++      nope-validator: '>=0.12.0'
++      react-hook-form: ^7.55.0
++      superstruct: '>=0.12.0'
++      typanion: ^3.3.2
++      typebox: ^1.0.0
++      valibot: '>=0.31.0 || ^1.0.0-beta.4 || ^1.0.0-rc'
++      vest: '>=6.0.0'
++      yup: ^1.0.0
++      zod: ^3.25.0 || ^4.0.0
++    peerDependenciesMeta:
++      '@standard-schema/spec':
++        optional: true
++      '@vinejs/vine':
++        optional: true
++      ajv:
++        optional: true
++      ajv-errors:
++        optional: true
++      ajv-formats:
++        optional: true
++      arktype:
++        optional: true
++      ata-validator:
++        optional: true
++      class-transformer:
++        optional: true
++      class-validator:
++        optional: true
++      computed-types:
++        optional: true
++      effect:
++        optional: true
++      fluentvalidation-ts:
++        optional: true
++      fp-ts:
++        optional: true
++      io-ts:
++        optional: true
++      joi:
++        optional: true
++      nope-validator:
++        optional: true
++      superstruct:
++        optional: true
++      typanion:
++        optional: true
++      typebox:
++        optional: true
++      valibot:
++        optional: true
++      vest:
++        optional: true
++      yup:
++        optional: true
++      zod:
++        optional: true
++
+   '@humanfs/core@0.19.2':
+     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
+     engines: {node: '>=18.18.0'}
+@@ -1051,6 +1138,46 @@ packages:
+   '@standard-schema/spec@1.1.0':
+     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+ 
++  '@standard-schema/utils@0.3.0':
++    resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
++
++  '@supabase/auth-js@2.120.1':
++    resolution: {integrity: sha512-2JxJ/DYBORUZIJEaYjjsMqQ9Z8lwD0sok/r9ytrbr6LQ4P2KwQ7mwFYaBrFzX5hdxNu3Lj6ifBNg3ZhfIej/oQ==}
++    engines: {node: '>=22.0.0'}
++
++  '@supabase/functions-js@2.120.1':
++    resolution: {integrity: sha512-2kbHzFA9u3ej7ftMuwgUwF2vpvS9cv7TbkCOyg2wc9YV5GBNK1+TEgJLUBEYzG5ngK2eDrvCLw1t7JqeamTJTA==}
++    engines: {node: '>=22.0.0'}
++
++  '@supabase/phoenix@0.4.5':
++    resolution: {integrity: sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==}
++
++  '@supabase/postgrest-js@2.120.1':
++    resolution: {integrity: sha512-gNnww2GGW1afU7EYnsKjtXaVJCQmQ6Rx759JtuBxRcvEpCU4YLGWzk4TBIVI69VxmHkPrJXlPmTzdc/iYwb/fQ==}
++    engines: {node: '>=22.0.0'}
++
++  '@supabase/realtime-js@2.120.1':
++    resolution: {integrity: sha512-88ffnjW7wk6Slv/d6YlRQyhXT9RWvUF39DOz/fbrkc7MVe6ZYnqXlYlaA3KMpPeLoAj7suRkqDL8Oth4EZ+f0w==}
++    engines: {node: '>=22.0.0'}
++
++  '@supabase/ssr@0.12.7':
++    resolution: {integrity: sha512-wiBtEie1KkRJi9RrZWY3R2imRhX1JY7qMyUCH2z9AUk15gQebNEplM+urbCKamdxaTJLXUU6LlpkJsaxhojCEg==}
++    peerDependencies:
++      '@supabase/supabase-js': ^2.114.0
++
++  '@supabase/storage-js@2.120.1':
++    resolution: {integrity: sha512-4b/uT6Unn563SSbgwgZEPyEjpPaEQWZpcsk6eqIpQB5D7arN2k1472rfIQ5Qj/SkWvX+dqpqoC8W8x9d7NAf9A==}
++    engines: {node: '>=22.0.0'}
++
++  '@supabase/supabase-js@2.120.1':
++    resolution: {integrity: sha512-l1a9R/CWyEzjoxhEiYOr80RnX2znPHOZBJetxDjOV/CqJx+O0KPLXY9plsahFL7rs0OgNYQB4gOfijDAL7x9QQ==}
++    engines: {node: '>=22.0.0'}
++    peerDependencies:
++      '@opentelemetry/api': '>=1.0.0'
++    peerDependenciesMeta:
++      '@opentelemetry/api':
++        optional: true
++
+   '@swc/helpers@0.5.24':
+     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
+ 
+@@ -1699,6 +1826,10 @@ packages:
+   convert-source-map@2.0.0:
+     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
+ 
++  cookie@1.1.1:
++    resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
++    engines: {node: '>=18'}
++
+   cross-spawn@7.1.2:
+     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
+     engines: {node: '>= 8'}
+@@ -2256,6 +2387,10 @@ packages:
+     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
+     engines: {node: ^22.13.0 || >=24.0.0}
+ 
++  iceberg-js@0.8.1:
++    resolution: {integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==}
++    engines: {node: '>=20.0.0'}
++
+   iconv-lite@0.7.3:
+     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
+     engines: {node: '>=0.10.0'}
+@@ -2970,6 +3105,16 @@ packages:
+     peerDependencies:
+       react: ^19.3.1
+ 
++  react-hook-form@7.93.0:
++    resolution: {integrity: sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA==}
++    engines: {node: '>=18.0.0'}
++    peerDependencies:
++      '@types/react': '*'
++      react: ^16.8.0 || ^17 || ^18 || ^19
++    peerDependenciesMeta:
++      '@types/react':
++        optional: true
++
+   react-is@16.13.1:
+     resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
+ 
+@@ -3259,6 +3404,9 @@ packages:
+   tsconfig-paths@3.15.0:
+     resolution: {integrity: sha512-2Ac2RgzDe/cn48GvOe3M+o82pEFewD3UPbyoUHHdKasHwJKjds4fLXWf/Ux5kATBKN20oaFGu+jbElp1pos0mg==}
+ 
++  tslib@2.8.1:
++    resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
++
+   tslib@2.9.1:
+     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+ 
+@@ -3661,6 +3809,16 @@ snapshots:
+ 
+   '@exodus/bytes@1.16.0': {}
+ 
++  '@hookform/resolvers@7.0.22(@standard-schema/spec@1.1.0)(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)':
++    dependencies:
++      '@standard-schema/utils': 0.3.0
++      react-hook-form: 7.93.0(@types/react@19.3.4)(react@19.3.1)
++    optionalDependencies:
++      '@standard-schema/spec': 1.1.0
++      ajv: 8.20.0
++      valibot: 1.4.2(typescript@5.9.3)
++      zod: 4.6.7
++
+   '@humanfs/core@0.19.2':
+     dependencies:
+       '@humanfs/types': 0.15.0
+@@ -4123,6 +4281,45 @@ snapshots:
+ 
+   '@standard-schema/spec@1.1.0': {}
+ 
++  '@standard-schema/utils@0.3.0': {}
++
++  '@supabase/auth-js@2.120.1':
++    dependencies:
++      tslib: 2.8.1
++
++  '@supabase/functions-js@2.120.1':
++    dependencies:
++      tslib: 2.8.1
++
++  '@supabase/phoenix@0.4.5': {}
++
++  '@supabase/postgrest-js@2.120.1':
++    dependencies:
++      tslib: 2.8.1
++
++  '@supabase/realtime-js@2.120.1':
++    dependencies:
++      '@supabase/phoenix': 0.4.5
++      tslib: 2.8.1
++
++  '@supabase/ssr@0.12.7(@supabase/supabase-js@2.120.1)':
++    dependencies:
++      '@supabase/supabase-js': 2.120.1
++      cookie: 1.1.1
++
++  '@supabase/storage-js@2.120.1':
++    dependencies:
++      iceberg-js: 0.8.1
++      tslib: 2.8.1
++
++  '@supabase/supabase-js@2.120.1':
++    dependencies:
++      '@supabase/auth-js': 2.120.1
++      '@supabase/functions-js': 2.120.1
++      '@supabase/postgrest-js': 2.120.1
++      '@supabase/realtime-js': 2.120.1
++      '@supabase/storage-js': 2.120.1
++
+   '@swc/helpers@0.5.24': {}
+ 
+   '@tailwindcss/node@4.3.5':
+@@ -4778,6 +4975,8 @@ snapshots:
+ 
+   convert-source-map@2.0.0: {}
+ 
++  cookie@1.1.1: {}
++
+   cross-spawn@7.1.2:
+     dependencies:
+       path-key: 3.1.1
+@@ -5468,6 +5667,8 @@ snapshots:
+     transitivePeerDependencies:
+       - '@noble/hashes'
+ 
++  iceberg-js@0.8.1: {}
++
+   iconv-lite@0.7.3:
+     dependencies:
+       safer-buffer: 2.1.2
+@@ -6106,6 +6307,12 @@ snapshots:
+       react: 19.3.1
+       scheduler: 0.28.0
+ 
++  react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1):
++    dependencies:
++      react: 19.3.1
++    optionalDependencies:
++      '@types/react': 19.3.4
++
+   react-is@16.13.1: {}
+ 
+   react-is@17.0.2: {}
+@@ -6454,6 +6661,8 @@ snapshots:
+       minimist: 1.2.8
+       strip-bom: 3.0.0
+ 
++  tslib@2.8.1: {}
++
+   tslib@2.9.1:
+     optional: true
+ 
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index d7ba05c..0672118 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -6,3 +6,6 @@ packages:
+ allowBuilds:
+   prisma: true
+   "@prisma/engines": true
++
++minimumReleaseAgeExclude:
++  - "@hookform/resolvers@7.0.22"
+-- 
+2.43.0
+
