@@ -1,35 +1,36 @@
 # Status de desenvolvimento
 
-**Fase atual:** 2 — Autenticação e SaaS. **Código concluído:** 2a (multi-tenancy/RLS) e 2b (autenticação). **Falta:** validação contra um projeto Supabase real (feita por você; roteiro em `docs/supabase-setup.md`).
-Próxima fase: 3 — Cadastros (aguardando autorização).
+**Fase atual:** 3 — Cadastros. **Concluído:** 3a (banco, RLS, serviços, validação, custo por grama; sem telas). **Próximo:** 3b (navegação do `/app`, telas de Impressoras e Materiais) e 3c (Extras, Operações, Perfis, Despesas).
+Fase 2: código concluído; validação com Supabase real pendente (ver `docs/supabase-setup.md`).
 
-## Entregue
+## Fase 3a — entregue
 
-- **2a:** modelos Prisma, migrações de tabelas e RLS, `withTenant`, provisionamento idempotente, testes de integração com PostgreSQL, CI com serviço Postgres.
-- **2b:** Supabase Auth via Server Actions (cadastro, login, logout, recuperação e redefinição de senha), `proxy.ts`, `requireAccount()`, `/auth/callback`, páginas `/entrar`, `/cadastrar`, `/recuperar-senha`, `/redefinir-senha` e `/app` (protegida), schemas Zod compartilhados, componentes Input/Label/Alert, testes unitários e E2E de guarda de rotas.
+6 tabelas com RLS e CHECKs (migrações `catalog_tables` e `catalog_rls`); schemas Zod por cadastro; helpers decimais; erros de domínio; serviço CRUD genérico com checagem de papel; DTOs; `materialCostPerGram` (+ `decimal.js`) no pricing-engine (0.1.0); testes.
 
 ## Validações (PostgreSQL 16 local, Node 22, pnpm 12)
 
-| Verificação                                         | Resultado                                                                                                                                                                                                                                                                                    |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` (format, typecheck, lint, test, build) | OK, com `TEST_DATABASE_URL`                                                                                                                                                                                                                                                                  |
-| Testes web                                          | 78 passando (13 de integração com banco; sem `TEST_DATABASE_URL` ficam _skipped_)                                                                                                                                                                                                            |
-| Mutação do RLS (2a)                                 | Suíte detectou as duas quebras                                                                                                                                                                                                                                                               |
-| Build de produção (Next 16)                         | OK; `Proxy` reconhecido                                                                                                                                                                                                                                                                      |
-| Teste HTTP contra o build (env de exemplo)          | `/app` e `/app/x` → 307 `/entrar?next=…`; `/redefinir-senha` sem sessão → 307 `/recuperar-senha`; páginas públicas 200; callback sem `code` ou com `next=//evil.com` → `/entrar?erro=link_invalido`; cookie de sessão forjado → 307 (sem 500, sem acesso); cabeçalhos de segurança presentes |
-| Sem variáveis do Supabase                           | HTTP 500 com mensagem listando só os nomes das variáveis                                                                                                                                                                                                                                     |
+| Verificação                                                                                                            | Resultado                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Testes de integração dos 6 cadastros (isolamento, papéis, RLS direto, CHECK, ciclo de ativo/inativo, exatidão decimal) | 97 passando                                                                                   |
+| Teste de mutação (RLS desligado; política sem papel; sem checagem no serviço; GRANT amplo; CHECKs removidos)           | Suíte falhou em todos (18/6/6/6/21 testes) e voltou a 97/97 ao restaurar                      |
+| Testes unitários (schemas, decimais, espelhamento de enums Zod↔Prisma)                                                 | passando                                                                                      |
+| pricing-engine                                                                                                         | 13 testes                                                                                     |
+| Bug encontrado pelos testes                                                                                            | Entrada como "1,5" ou "abc" lançava exceção do Decimal em vez de erro de validação; corrigido |
 
 ## Não validado
 
-- **Fluxos reais com o Supabase** (e-mail de confirmação, login com credenciais reais, recuperação de senha, renovação de sessão): as actions foram testadas com o Supabase simulado. Roteiro manual em `docs/supabase-setup.md`.
-- **Supabase como banco:** RLS com `auth.uid()` nativo, FK para `auth.users`, pooler, `prisma migrate deploy`.
-- **E2E (Playwright)** e **CI no GitHub**: escritos, não executados (Chromium não baixa no sandbox).
-- **Navegador real:** a interação dos formulários foi testada em jsdom; sem teste visual.
+- **Supabase real** (Fase 2 e RLS com `auth.uid()` nativo) e **`prisma migrate`** (sem schema-engine no sandbox: SQL escrito no formato do Prisma e exercitado pelo Prisma Client, mas sem verificação de drift pela ferramenta).
+- E2E (Playwright) e CI no GitHub; navegador real.
+- Não há telas de cadastro ainda (3b/3c); portanto nada disto é visível na interface.
 
 ## Problemas conhecidos
 
-ESLint 9 sem suporte upstream (decisão 3). Link de e-mail deve ser aberto no mesmo navegador (PKCE). Sem MFA nem verificação de senha vazada. CSP na Fase 7.
+ESLint 9 sem suporte upstream (decisão 3). Listas sem paginação (adequado ao porte do MVP).
+
+## Pendências (usuário)
+
+Aplicar `pnpm exec prisma migrate deploy` (agora com 4 migrações) e `prisma migrate diff` para checar drift; roteiro de `docs/supabase-setup.md`.
 
 ## Próximo passo
 
-Você: rodar o roteiro de `docs/supabase-setup.md` e relatar. Depois, Fase 3: cadastros (impressoras, materiais, extras, operações, perfis e despesas), todos com `organization_id`, RLS e acesso via `withTenant`.
+3b: layout do `/app` com navegação (sidebar/mobile), Server Actions dos cadastros, conversão de números pt-BR e telas de Impressoras e Materiais (lista, criar, editar, desativar, estados vazios).

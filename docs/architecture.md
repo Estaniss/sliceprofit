@@ -45,6 +45,16 @@ Pastas `features/*`, `server/actions|services|repositories` e `packages/pricing-
 - Não-enumeração de contas: cadastro e recuperação respondem igual exista ou não o e-mail; login devolve mensagem genérica.
 - Rotas: `/entrar`, `/cadastrar`, `/recuperar-senha`, `/redefinir-senha` (públicas); `/app` (privada).
 
+## Cadastros (Fase 3a)
+
+Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_profiles` e `overhead_expenses`: todas com `organization_id`, `status` (ACTIVE/INACTIVE), RLS e CHECK constraints.
+
+- **Serviços:** `createCatalogService` (`server/services/catalog/factory.ts`) gera o CRUD padrão (`list`, `get`, `create`, `update`, `setStatus`) para cada cadastro. A organização vem de `account` (sessão), nunca da entrada; a entrada é revalidada com o schema Zod (`features/*/schemas.ts`); toda consulta usa `withTenant` e filtra também por `organizationId`.
+- **Permissões:** qualquer membro lê; só OWNER/ADMIN cria e edita (serviço **e** RLS). Não existe exclusão: desativa-se (`setStatus`); a role `authenticated` nem recebe `DELETE`. `organization_id` e `created_at` não podem ser alterados (GRANT de colunas explícito).
+- **Valores:** dinheiro e medidas trafegam como **texto decimal** (`"89.90"`), são `NUMERIC` no banco e `Decimal.js` nos cálculos. DTOs (`dto.ts`) são serializáveis. O custo por grama do material vem do `pricing-engine` (`materialCostPerGram`).
+- **Integridade no banco:** CHECKs espelham as regras (preço ≥ 0, peso > 0, margem + impostos + taxas < 100%, operação por tempo exige minutos etc.), para que nem um bug de código grave dados inválidos.
+- **Despesas fixas mensais:** não são um campo do perfil; são a soma das despesas indiretas ativas (evita contar a mesma despesa duas vezes).
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).

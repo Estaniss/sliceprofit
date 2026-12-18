@@ -1,8 +1,15 @@
 /**
- * Versão do motor de precificação. Será gravada em cada orçamento salvo (snapshot).
- * 0.0.0 = pacote criado, sem fórmulas. As fórmulas entram na Fase 4.
- *
- * Este pacote não pode importar React, Next.js, Prisma, Supabase nem qualquer infraestrutura
- * (regra aplicada pelo ESLint).
+ * Motor de precificação do SliceProfit. Puro e determinístico: sem React, Next.js, Prisma,
+ * Supabase ou qualquer infraestrutura (regra aplicada pelo ESLint).
  */
-export const ENGINE_VERSION = "0.0.0";
+
+/**
+ * Versão do motor, gravada em cada orçamento salvo (snapshot).
+ * Incrementar a cada mudança de regra de cálculo. 0.1.0 = primeira fórmula (custo por grama);
+ * as demais entram na Fase 4.
+ */
+export const ENGINE_VERSION = "0.1.0";
+
+export { D, type DecimalInstance, type DecimalValue } from "./decimal";
+export { PricingInputError } from "./errors";
+export { materialCostPerGram, weightInGrams, type WeightUnit } from "./formulas/material";

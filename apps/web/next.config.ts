@@ -12,6 +12,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // O motor é TypeScript puro do monorepo, consumido pelo código-fonte.
+  transpilePackages: ["@sliceprofit/pricing-engine"],
   poweredByHeader: false,
   // Raiz do monorepo, para o rastreamento de arquivos do build.
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),

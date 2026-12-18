@@ -24,7 +24,13 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  members OrganizationMember[]
+  members          OrganizationMember[]
+  printers         Printer[]
+  materials        Material[]
+  extraItems       ExtraItem[]
+  laborOperations  LaborOperation[]
+  pricingProfiles  PricingProfile[]
+  overheadExpenses OverheadExpense[]
 
   @@map("organizations")
 }
@@ -56,4 +62,203 @@ model OrganizationMember {
   @@index([organizationId])
   @@index([userId])
   @@map("organization_members")
+}
+
+// ---- Fase 3: cadastros (todos com organization_id, RLS e sem exclusão física) ----
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("record_status")
+}
+
+enum PrinterTechnology {
+  FDM
+  SLA
+  MSLA
+
+  @@map("printer_technology")
+}
+
+enum MaterialType {
+  PLA
+  PLA_PLUS
+  PETG
+  ABS
+  ASA
+  TPU
+  CUSTOM
+
+  @@map("material_type")
+}
+
+enum WeightUnit {
+  G
+  KG
+
+  @@map("weight_unit")
+}
+
+enum ExtraItemCategory {
+  SCREW
+  NUT
+  MAGNET
+  INSERT
+  GLUE
+  PAINT
+  SANDPAPER
+  PACKAGING
+  OTHER
+
+  @@map("extra_item_category")
+}
+
+enum LaborOperationKind {
+  PREPARATION
+  SUPPORT_REMOVAL
+  SANDING
+  PAINTING
+  GLUING
+  ASSEMBLY
+  FINISHING
+  PACKAGING
+  OTHER
+
+  @@map("labor_operation_kind")
+}
+
+enum BillingType {
+  TIME
+  FIXED
+
+  @@map("billing_type")
+}
+
+model Printer {
+  id                       String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId           String            @map("organization_id") @db.Uuid
+  name                     String
+  manufacturer             String?
+  model                    String?
+  technology               PrinterTechnology @default(FDM)
+  purchasePrice            Decimal           @map("purchase_price") @db.Decimal(12, 2)
+  lifespanHours            Int               @map("lifespan_hours")
+  averagePowerWatts        Decimal           @map("average_power_watts") @db.Decimal(8, 2)
+  maintenanceCost          Decimal           @default(0) @map("maintenance_cost") @db.Decimal(12, 2)
+  maintenanceIntervalHours Int?              @map("maintenance_interval_hours")
+  status                   RecordStatus      @default(ACTIVE)
+  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("printers")
+}
+
+model Material {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String
+  manufacturer   String?
+  type           MaterialType
+  color          String?
+  purchasePrice  Decimal      @map("purchase_price") @db.Decimal(12, 2)
+  netWeight      Decimal      @map("net_weight") @db.Decimal(12, 3)
+  weightUnit     WeightUnit   @default(G) @map("weight_unit")
+  density        Decimal?     @db.Decimal(6, 3)
+  wasteRatePct   Decimal      @default(0) @map("waste_rate_pct") @db.Decimal(5, 2)
+  status         RecordStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("materials")
+}
+
+model ExtraItem {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  name           String
+  category       ExtraItemCategory
+  unitLabel      String            @default("un") @map("unit_label")
+  unitPrice      Decimal           @map("unit_price") @db.Decimal(12, 4)
+  status         RecordStatus      @default(ACTIVE)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("extra_items")
+}
+
+model LaborOperation {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  name           String
+  kind           LaborOperationKind
+  billingType    BillingType        @map("billing_type")
+  defaultMinutes Decimal?           @map("default_minutes") @db.Decimal(8, 2)
+  fixedPrice     Decimal?           @map("fixed_price") @db.Decimal(12, 2)
+  status         RecordStatus       @default(ACTIVE)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("labor_operations")
+}
+
+model PricingProfile {
+  id                      String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId          String       @map("organization_id") @db.Uuid
+  name                    String
+  profitMarginPct         Decimal      @map("profit_margin_pct") @db.Decimal(5, 2)
+  failureRatePct          Decimal      @default(0) @map("failure_rate_pct") @db.Decimal(5, 2)
+  laborHourlyRate         Decimal      @map("labor_hourly_rate") @db.Decimal(12, 2)
+  energyTariffKwh         Decimal      @map("energy_tariff_kwh") @db.Decimal(10, 4)
+  productiveHoursPerMonth Decimal      @map("productive_hours_per_month") @db.Decimal(7, 2)
+  taxPct                  Decimal      @default(0) @map("tax_pct") @db.Decimal(5, 2)
+  marketplaceFeePct       Decimal      @default(0) @map("marketplace_fee_pct") @db.Decimal(5, 2)
+  paymentFeePct           Decimal      @default(0) @map("payment_fee_pct") @db.Decimal(5, 2)
+  fixedFeePerTransaction  Decimal      @default(0) @map("fixed_fee_per_transaction") @db.Decimal(12, 2)
+  status                  RecordStatus @default(ACTIVE)
+  createdAt               DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("pricing_profiles")
+}
+
+model OverheadExpense {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String
+  monthlyAmount  Decimal      @map("monthly_amount") @db.Decimal(12, 2)
+  status         RecordStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("overhead_expenses")
 }
