@@ -2,10 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Package, Printer, type LucideIcon } from "lucide-react";
+import {
+  House,
+  Package,
+  Printer,
+  Puzzle,
+  Receipt,
+  SlidersHorizontal,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<string, LucideIcon> = { home: House, printers: Printer, materials: Package };
+const ICONS: Record<string, LucideIcon> = {
+  home: House,
+  printers: Printer,
+  materials: Package,
+  extras: Puzzle,
+  operations: Wrench,
+  profiles: SlidersHorizontal,
+  overhead: Receipt,
+};
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
 

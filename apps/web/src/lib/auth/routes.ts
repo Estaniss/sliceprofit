@@ -7,6 +7,10 @@ export const ROUTES = {
   app: "/app",
   printers: "/app/impressoras",
   materials: "/app/materiais",
+  extras: "/app/extras",
+  operations: "/app/operacoes",
+  profiles: "/app/perfis",
+  overhead: "/app/despesas",
   authCallback: "/auth/callback",
 } as const;
 

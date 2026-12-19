@@ -52,3 +52,5 @@ export const overheadExpenseService = createCatalogService({
   delegate: (tx) => tx.overheadExpense,
   toDto: toOverheadExpenseDto,
 });
+
+export { getMonthlyOverheadTotal } from "./overhead-total";

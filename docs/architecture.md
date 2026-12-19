@@ -64,6 +64,14 @@ Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_pro
 - **Formulários** (React Hook Form): `createPtBrResolver` converte e valida com o **mesmo schema Zod do servidor**. O payload enviado sai dos textos digitados (`getValues`), nunca do resultado transformado pelo Zod.
 - Custo por grama: exibido na lista, calculado no servidor pelo pricing-engine.
 
+## Demais cadastros (Fase 3c)
+
+- **Rotas:** `/app/extras` (itens), `/app/operacoes`, `/app/perfis`, `/app/despesas`, cada uma com lista, `/nova` e `/[id]`, usando o mesmo padrão da 3b.
+- **`CatalogList`** (`components/catalog-list.tsx`): lista padrão (cabeçalho, filtro de inativos, estado vazio, tabela, ações só para quem escreve). Cada página só declara as colunas e os textos.
+- **Operações:** o formulário mostra só o campo da forma de cobrança escolhida (tempo padrão **ou** valor fixo) e limpa o outro ao trocar; o servidor e o banco continuam exigindo a consistência.
+- **Perfis:** margem + impostos + taxas percentuais < 100% validado no formulário, no servidor e no banco; nada é presumido (campos de imposto e taxas vazios valem 0).
+- **Despesas fixas mensais:** `monthlyOverheadTotal` (pricing-engine 0.2.0) soma as despesas indiretas **ativas**; `getMonthlyOverheadTotal` aplica isso com RLS. O total aparece em Despesas e em Perfis, e é o valor que a Fase 4 ratear por hora produtiva.
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).

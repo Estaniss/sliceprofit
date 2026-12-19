@@ -73,3 +73,8 @@ export function formatBRL(value: string | null | undefined, minFraction = 2): st
   const formatted = formatDecimalPtBR(value, minFraction);
   return formatted === "" ? "" : `R$ ${formatted}`;
 }
+
+/** True para "0", "0.00", "0,0"... Comparação sobre o texto, sem Number. */
+export function isZeroDecimal(value: string | null | undefined): boolean {
+  return value === null || value === undefined || /^0*([.,]0*)?$/.test(value);
+}

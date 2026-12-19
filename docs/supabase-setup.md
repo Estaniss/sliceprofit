@@ -38,3 +38,13 @@ Com `prisma migrate deploy` aplicado e logado como a conta A (OWNER):
 4. **Materiais**: "PLA Branco", preço `89,90`, peso `1` kg. A lista deve mostrar **R$ 0,0899/g**. Repita com `50` e `500` g: R$ 0,10/g.
 5. Entre com a conta B: as listas de A não aparecem. Abra a URL de edição de um registro de A: deve dar "não encontrado".
 6. No banco, mude o papel de um usuário para MEMBER (`organization_members.role`): ele deve ver as listas sem botões, e `/app/impressoras/nova` deve redirecionar para a lista.
+
+## 5. Validação manual dos demais cadastros (Fase 3c)
+
+Logado como OWNER da conta A:
+
+1. **Despesas:** cadastre "Aluguel" `500,00`, "Internet" `89,90`, "Software" `120,10`. O total deve ser **R$ 710,00**. Desative "Software": **R$ 589,90**. Em **Perfis** o aviso no topo mostra o mesmo total.
+2. **Extras:** "Parafuso M3", categoria Parafuso, un, preço `0,1234`: a lista mostra "R$ 0,1234 / un". Teste `0,12345` (deve recusar).
+3. **Operações:** "Lixamento" por tempo, `15` min; "Embalagem" valor fixo `5,00`. Troque a forma de cobrança no formulário: o campo muda e o outro vem vazio.
+4. **Perfis:** margem `40`, mão de obra `30,00`, energia `0,95`, `160` horas; deixe impostos e taxas vazios (valem 0%). Depois tente margem `60`, impostos `30`, marketplace `5`, pagamento `5`: deve recusar (soma ≥ 100%).
+5. Com a conta B, nenhuma dessas listas aparece; com um MEMBER, as listas aparecem sem botões de ação.

@@ -11,6 +11,10 @@ const NAV_ITEMS: NavItem[] = [
   { href: ROUTES.app, label: "Início", icon: "home" },
   { href: ROUTES.printers, label: "Impressoras", icon: "printers" },
   { href: ROUTES.materials, label: "Materiais", icon: "materials" },
+  { href: ROUTES.extras, label: "Extras", icon: "extras" },
+  { href: ROUTES.operations, label: "Operações", icon: "operations" },
+  { href: ROUTES.profiles, label: "Perfis", icon: "profiles" },
+  { href: ROUTES.overhead, label: "Despesas", icon: "overhead" },
 ];
 
 export default async function PrivateLayout({ children }: Readonly<{ children: React.ReactNode }>) {
