@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/lib/auth/routes";
 import { signInAction } from "@/server/actions/auth";
 import { loginSchema, type LoginInput } from "../schemas";
-import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
+import { Field, applyServerFieldErrors, fieldA11y, firstError } from "@/components/form-field";
 
 export function LoginForm({ next, initialError }: { next?: string; initialError?: string }) {
   const [serverError, setServerError] = useState<string | undefined>(initialError);

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/lib/auth/routes";
 import { signUpAction } from "@/server/actions/auth";
 import { signUpSchema, type SignUpInput } from "../schemas";
-import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
+import { Field, applyServerFieldErrors, fieldA11y, firstError } from "@/components/form-field";
 
 export function SignUpForm() {
   const [serverError, setServerError] = useState<string>();

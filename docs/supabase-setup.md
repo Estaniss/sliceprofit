@@ -27,3 +27,14 @@
 9. Cadastre de novo o e-mail de A: mesma mensagem do passo 1, sem duplicar organização.
 10. Crie a conta B (outro e-mail): em `/app` aparece apenas a organização de B.
 11. Abra `/auth/callback?code=x&next=//evil.com`: cai em `/entrar?erro=link_invalido`, nunca em outro domínio.
+
+## 4. Validação manual dos cadastros (Fase 3b)
+
+Com `prisma migrate deploy` aplicado e logado como a conta A (OWNER):
+
+1. Menu **Impressoras** → estado vazio → **Cadastrar impressora**: nome "Ender 3", valor `1.800,50`, vida útil `5000`, potência `150`. Deve voltar à lista mostrando "R$ 1.800,50", "5.000 h", "150 W".
+2. Tente valor `1.800` (sem vírgula): deve pedir para reescrever (ambíguo). Tente custo de manutenção sem o intervalo: deve exigir o intervalo.
+3. **Editar** a impressora, esvazie o fabricante e salve; **Desativar**: some da lista; **Mostrar inativas** → aparece; **Reativar**.
+4. **Materiais**: "PLA Branco", preço `89,90`, peso `1` kg. A lista deve mostrar **R$ 0,0899/g**. Repita com `50` e `500` g: R$ 0,10/g.
+5. Entre com a conta B: as listas de A não aparecem. Abra a URL de edição de um registro de A: deve dar "não encontrado".
+6. No banco, mude o papel de um usuário para MEMBER (`organization_members.role`): ele deve ver as listas sem botões, e `/app/impressoras/nova` deve redirecionar para a lista.

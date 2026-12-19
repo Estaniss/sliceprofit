@@ -24,7 +24,7 @@ export function decimalString(options: DecimalOptions) {
   return z
     .string({ error: `${label}: informe um valor.` })
     .trim()
-    .regex(DECIMAL_PATTERN, `${label}: use apenas números, com ponto decimal (ex.: 12.50).`)
+    .regex(DECIMAL_PATTERN, `${label}: informe um número válido.`)
     .superRefine((value, ctx) => {
       // O Zod continua executando as verificações após o regex falhar; sem esta guarda,
       // "1,5" ou "abc" chegariam ao Decimal e lançariam exceção em vez de erro de validação.

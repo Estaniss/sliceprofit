@@ -55,6 +55,15 @@ Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_pro
 - **Integridade no banco:** CHECKs espelham as regras (preço ≥ 0, peso > 0, margem + impostos + taxas < 100%, operação por tempo exige minutos etc.), para que nem um bug de código grave dados inválidos.
 - **Despesas fixas mensais:** não são um campo do perfil; são a soma das despesas indiretas ativas (evita contar a mesma despesa duas vezes).
 
+## Interface dos cadastros (Fase 3b)
+
+- **Navegação:** menu lateral no desktop e barra rolável no mobile (`components/app-nav.tsx`), só com páginas que existem; página atual marcada com `aria-current`.
+- **Rotas:** `/app/impressoras` e `/app/materiais` (lista, `?inativos=1` para incluir inativos), `/nova` e `/[id]` (edição). MEMBER vê as listas sem botões de ação e é redirecionado se abrir criar/editar.
+- **Server Actions** (`server/actions/printers.ts`, `materials.ts`): `create`, `update` e `setStatus`. `runAction` resolve a conta pela sessão, chama o serviço e converte erros de domínio em resultado para o formulário; sucesso revalida a lista e redireciona.
+- **Números pt-BR** (`lib/format/number.ts`): o usuário digita "1.234,56"; o servidor só recebe texto com ponto decimal ("1234.56"). Com vírgula, ponto é milhar; sem vírgula, um ponto é decimal ("89.90"), **exceto** quando parece milhar ("1.800"): é recusado como ambíguo para nunca gravar R$ 1,80 no lugar de R$ 1.800. Exibição também sobre texto (sem `Number`).
+- **Formulários** (React Hook Form): `createPtBrResolver` converte e valida com o **mesmo schema Zod do servidor**. O payload enviado sai dos textos digitados (`getValues`), nunca do resultado transformado pelo Zod.
+- Custo por grama: exibido na lista, calculado no servidor pelo pricing-engine.
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).

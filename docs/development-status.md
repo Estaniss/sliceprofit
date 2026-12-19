@@ -1,36 +1,37 @@
 # Status de desenvolvimento
 
-**Fase atual:** 3 — Cadastros. **Concluído:** 3a (banco, RLS, serviços, validação, custo por grama; sem telas). **Próximo:** 3b (navegação do `/app`, telas de Impressoras e Materiais) e 3c (Extras, Operações, Perfis, Despesas).
-Fase 2: código concluído; validação com Supabase real pendente (ver `docs/supabase-setup.md`).
+**Fase atual:** 3 — Cadastros. **Concluído:** 3a (banco, RLS, serviços) e 3b (navegação, Impressoras e Materiais). **Próximo:** 3c (Extras, Operações, Perfis de precificação e Despesas indiretas).
+Fase 2: código concluído; validação com Supabase real pendente (`docs/supabase-setup.md`).
 
-## Fase 3a — entregue
+## Fase 3b — entregue
 
-6 tabelas com RLS e CHECKs (migrações `catalog_tables` e `catalog_rls`); schemas Zod por cadastro; helpers decimais; erros de domínio; serviço CRUD genérico com checagem de papel; DTOs; `materialCostPerGram` (+ `decimal.js`) no pricing-engine (0.1.0); testes.
+Layout do `/app` com menu lateral/mobile; Server Actions de impressoras e materiais; conversão e formatação de números pt-BR; resolver de formulário reutilizando o schema do servidor; componentes `Select`, `Badge`, `PageHeader`, `EmptyState`, `StatusToggle`, `AppNav`; páginas de lista, criação e edição de Impressoras e Materiais (estados vazios, mostrar inativos, visão somente leitura para MEMBER).
 
 ## Validações (PostgreSQL 16 local, Node 22, pnpm 12)
 
-| Verificação                                                                                                            | Resultado                                                                                     |
-| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Testes de integração dos 6 cadastros (isolamento, papéis, RLS direto, CHECK, ciclo de ativo/inativo, exatidão decimal) | 97 passando                                                                                   |
-| Teste de mutação (RLS desligado; política sem papel; sem checagem no serviço; GRANT amplo; CHECKs removidos)           | Suíte falhou em todos (18/6/6/6/21 testes) e voltou a 97/97 ao restaurar                      |
-| Testes unitários (schemas, decimais, espelhamento de enums Zod↔Prisma)                                                 | passando                                                                                      |
-| pricing-engine                                                                                                         | 13 testes                                                                                     |
-| Bug encontrado pelos testes                                                                                            | Entrada como "1,5" ou "abc" lançava exceção do Decimal em vez de erro de validação; corrigido |
+| Verificação                                                                              | Resultado                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` (format, typecheck, lint sem avisos, testes, build)                         | OK                                                                                                                                                                                             |
+| Testes web                                                                               | 301 passando (com banco); pricing-engine 13                                                                                                                                                    |
+| Ponta a ponta sem UI: texto pt-BR → payload → Server Action → Zod → serviço → PostgreSQL | 9 cenários (exatidão decimal, papéis, outra organização, `organizationId` forjado ignorado, status inválido, custo por grama)                                                                  |
+| Formulários (jsdom): conversão, ambiguidade, erros do servidor, edição                   | passando                                                                                                                                                                                       |
+| Build + HTTP                                                                             | 6 rotas novas listadas; sem sessão → 307 para `/entrar?next=…` (impressoras e materiais, lista/nova/editar)                                                                                    |
+| Bug encontrado pelos testes                                                              | O formulário enviava ao servidor a saída transformada do Zod (`null`, `"0"`), que o schema do servidor recusa: cadastrar sem fabricante falharia. Corrigido (payload vem dos textos digitados) |
 
 ## Não validado
 
-- **Supabase real** (Fase 2 e RLS com `auth.uid()` nativo) e **`prisma migrate`** (sem schema-engine no sandbox: SQL escrito no formato do Prisma e exercitado pelo Prisma Client, mas sem verificação de drift pela ferramenta).
-- E2E (Playwright) e CI no GitHub; navegador real.
-- Não há telas de cadastro ainda (3b/3c); portanto nada disto é visível na interface.
+- **Interface em navegador real:** sem Chromium no sandbox, não houve teste visual nem E2E das telas; layout, responsividade e foco foram testados só em jsdom e por revisão de código.
+- **Fluxos autenticados reais** (Supabase) e `prisma migrate` (ver Fase 2/3a).
+- Páginas privadas não foram abertas autenticadas via HTTP (exigem Supabase); foram testadas renderizando os componentes de servidor com sessão simulada.
 
 ## Problemas conhecidos
 
-ESLint 9 sem suporte upstream (decisão 3). Listas sem paginação (adequado ao porte do MVP).
+ESLint 9 sem suporte upstream (decisão 3). Listas sem paginação. Ao voltar do login, o filtro `?inativos=1` não é preservado (só o caminho).
 
 ## Pendências (usuário)
 
-Aplicar `pnpm exec prisma migrate deploy` (agora com 4 migrações) e `prisma migrate diff` para checar drift; roteiro de `docs/supabase-setup.md`.
+Roteiro manual do item 4 de `docs/supabase-setup.md`; conferir visualmente as telas em desktop e celular.
 
 ## Próximo passo
 
-3b: layout do `/app` com navegação (sidebar/mobile), Server Actions dos cadastros, conversão de números pt-BR e telas de Impressoras e Materiais (lista, criar, editar, desativar, estados vazios).
+3c: Extras (itens), Operações (por tempo ou valor fixo), Perfis de precificação (com validação margem + impostos + taxas < 100%) e Despesas indiretas (com o total mensal), reaproveitando serviços, formulário pt-BR e padrão de lista.

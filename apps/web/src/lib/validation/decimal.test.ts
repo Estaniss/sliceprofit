@@ -10,11 +10,11 @@ describe("decimalString", () => {
   });
 
   it.each([
-    ["-1", /apenas números/],
-    ["1,5", /apenas números/],
-    ["1e3", /apenas números/],
-    ["abc", /apenas números/],
-    ["", /apenas números/],
+    ["-1", /número válido/],
+    ["1,5", /número válido/],
+    ["1e3", /número válido/],
+    ["abc", /número válido/],
+    ["", /número válido/],
     ["1.234", /no máximo 2 casas/],
     ["10000", /muito alto/],
   ])("rejeita %s", (value, message) => {

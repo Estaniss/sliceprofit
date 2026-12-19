@@ -8,7 +8,7 @@ export default async function AppHomePage() {
   const account = await requireAccount();
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="max-w-3xl">
       <h1 className="text-xl font-semibold">Olá, {account.user.name}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Organização: {account.organization.name}. As funcionalidades de precificação chegam nas

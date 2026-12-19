@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updatePasswordAction } from "@/server/actions/auth";
 import { resetPasswordSchema, type ResetPasswordInput } from "../schemas";
-import { Field, applyServerFieldErrors, fieldA11y, firstError } from "./field";
+import { Field, applyServerFieldErrors, fieldA11y, firstError } from "@/components/form-field";
 
 export function ResetPasswordForm() {
   const [serverError, setServerError] = useState<string>();

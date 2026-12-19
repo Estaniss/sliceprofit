@@ -5,6 +5,8 @@ export const ROUTES = {
   forgotPassword: "/recuperar-senha",
   resetPassword: "/redefinir-senha",
   app: "/app",
+  printers: "/app/impressoras",
+  materials: "/app/materiais",
   authCallback: "/auth/callback",
 } as const;
 
