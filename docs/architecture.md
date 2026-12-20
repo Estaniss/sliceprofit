@@ -72,6 +72,10 @@ Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_pro
 - **Perfis:** margem + impostos + taxas percentuais < 100% validado no formulário, no servidor e no banco; nada é presumido (campos de imposto e taxas vazios valem 0).
 - **Despesas fixas mensais:** `monthlyOverheadTotal` (pricing-engine 0.2.0) soma as despesas indiretas **ativas**; `getMonthlyOverheadTotal` aplica isso com RLS. O total aparece em Despesas e em Perfis, e é o valor que a Fase 4 ratear por hora produtiva.
 
+## Motor de precificação (Fase 4)
+
+`packages/pricing-engine`: `validators/` (entrada com Zod, decimais em texto), `formulas/` (material, máquina, mão de obra, indiretos, falhas, preço), `calculators/` (`calculatePrice`, `evaluatePrice`, `applyDiscount`, `simulateBatches`), `rounding.ts` (todas as regras de arredondamento) e `types/`. Regras completas em `docs/pricing-rules.md`; verificação em `docs/pricing-reference-scenarios.md` e `reference/reference.py` (implementação independente). O motor ainda não é chamado pela interface (Fase 5).
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).

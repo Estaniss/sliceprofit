@@ -6,3 +6,4 @@ test-results
 pnpm-lock.yaml
 apps/web/src/generated
 prisma/migrations
+packages/pricing-engine/src/__fixtures__/golden.json

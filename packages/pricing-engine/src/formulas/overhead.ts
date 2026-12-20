@@ -21,3 +21,17 @@ export function monthlyOverheadTotal(monthlyAmounts: readonly DecimalValue[]): D
   }
   return total;
 }
+
+/**
+ * Rateio por hora produtiva: despesas fixas mensais / horas produtivas por mês.
+ * Quem usa multiplica pelas horas de máquina alocadas ao trabalho.
+ */
+export function overheadRatePerHour(
+  monthlyFixedExpenses: DecimalInstance,
+  productiveHoursPerMonth: DecimalInstance,
+): DecimalInstance {
+  if (productiveHoursPerMonth.lte(0)) {
+    throw new PricingInputError("horas produtivas por mês: deve ser maior que zero.");
+  }
+  return monthlyFixedExpenses.div(productiveHoursPerMonth);
+}

@@ -1,39 +1,37 @@
 # Status de desenvolvimento
 
-**Fase atual:** 3 — Cadastros. **Concluída no código** (3a banco/serviços, 3b impressoras e materiais, 3c extras, operações, perfis e despesas). **Próxima:** Fase 4 — motor de precificação (aguardando autorização).
-Fase 2: código concluído; validação com Supabase real pendente (`docs/supabase-setup.md`).
+**Fase atual:** 4 — Motor de precificação. **Concluída no código** (aguardando a validação dos cenários de referência pelo usuário). **Próxima:** Fase 5 — calculadora (aguardando autorização).
+Fases 2–3: código concluído; validação com Supabase real pendente (`docs/supabase-setup.md`).
 
-## Fase 3c — entregue
+## Fase 4 — entregue
 
-Itens extras, operações (por tempo ou valor fixo), perfis de precificação e despesas indiretas: Server Actions, formulários pt-BR, listas e telas de criar/editar; componente `CatalogList` (impressoras e materiais migrados para ele); menu com 7 itens; `monthlyOverheadTotal` no pricing-engine (0.2.0) e `getMonthlyOverheadTotal`.
+`pricing-engine` 0.3.0: validação de entrada, fórmulas (máquina, mão de obra, extras, indiretos, falhas, preço), `calculatePrice`, `evaluatePrice`, `applyDiscount`, `simulateBatches`, arredondamento centralizado; documentação das regras e dos cenários; implementação de referência independente. **Sem tela** (a calculadora é a Fase 5).
 
-## Critério de conclusão da Fase 3 ("CRUD funcional, persistido e isolado por organização")
+## Validações
 
-Os 6 cadastros têm criar, listar, editar e desativar, persistidos em PostgreSQL com RLS, testados (97 testes de integração do serviço + ponta a ponta das actions). Falta apenas a confirmação com Supabase real e a conferência visual (abaixo).
-
-## Validações (PostgreSQL 16 local, Node 22, pnpm 12)
-
-| Verificação                                                                  | Resultado                                                                                                                                                                       |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` (format, typecheck, lint sem avisos, testes, build)             | OK                                                                                                                                                                              |
-| Ponta a ponta das actions (pt-BR → payload → action → Zod → serviço → banco) | extras, operações (tempo/fixo/ambos), perfis (padrões 0, soma ≥ 100%), despesas (total só das ativas, exato, isolado por organização, leitura por MEMBER)                       |
-| Formulários e páginas (jsdom)                                                | conversão, ambiguidade, troca tempo/valor fixo, soma de percentuais, estados vazios, visão somente leitura                                                                      |
-| Mutação: total somando inativas                                              | Detectada. Remover o filtro de organização do código **não** é detectado porque o RLS do banco já isola (defesa em profundidade; a remoção do RLS é detectada nos testes da 3a) |
-| Refatoração das listas da 3b para `CatalogList`                              | Testes da 3b continuaram passando                                                                                                                                               |
+| Verificação                                                                                                                                                                                                                                                                 | Resultado                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Cenários feitos à mão (A; B com 1, 5 e 10 unidades)                                                                                                                                                                                                                         | valores literais conferidos                                                                      |
+| Referência independente em Python (frações exatas) × motor                                                                                                                                                                                                                  | 64 cenários idênticos campo a campo                                                              |
+| Propriedades em 400 entradas aleatórias (semente fixa)                                                                                                                                                                                                                      | soma das linhas, mínimo ≤ sugerido, margem atingida, sem NaN                                     |
+| Teste de mutação (10 quebras: falha em tudo, desperdício duplo, preço sem arredondar para cima, mínimo com margem, falha sem dividir, taxa fixa por unidade, desconto sem limite, validação de 100% removida, indiretos sobre horas com falha, total sem a linha de falhas) | todas detectadas                                                                                 |
+| Testes do motor                                                                                                                                                                                                                                                             | 143 passando                                                                                     |
+| Erro encontrado nos testes                                                                                                                                                                                                                                                  | uma conta minha à mão estava errada (2,45 em vez de 2,70); o motor e a referência estavam certos |
 
 ## Não validado
 
-- **Interface em navegador real:** sem Chromium no sandbox; sem teste visual/E2E das telas. O menu agora tem 7 itens: conferir o aperto no celular e o formulário de Perfis (muitos campos).
-- **Supabase real** e `prisma migrate` (ver Fases 2/3a); páginas privadas autenticadas foram testadas com sessão simulada.
+- **Você precisa conferir** `docs/pricing-reference-scenarios.md` (calculadora) e as decisões **47, 48 e 51** de `docs/decisions.md`: o prompt deixa essas regras abertas.
+- Integração com a interface e com os cadastros (Fase 5): o motor ainda não é chamado por nenhuma tela.
+- Supabase real e navegador real (pendências das fases anteriores).
 
 ## Problemas conhecidos
 
-ESLint 9 sem suporte upstream (decisão 3). Listas sem paginação. O filtro `?inativos=1` não sobrevive ao login.
+ESLint 9 sem suporte upstream (decisão 3). Uma peça por mesa (sem várias peças por impressão).
 
 ## Pendências (usuário)
 
-Roteiros manuais dos itens 4 e 5 de `docs/supabase-setup.md`; conferir as telas em desktop e celular.
+Conferir os cenários e as decisões 47/48/51; avisar se alguma regra deve mudar (a mudança é pontual e os testes mostram o efeito).
 
 ## Próximo passo
 
-Fase 4: fórmulas do motor (máquina, mão de obra, extras, indiretos, falhas, preço de venda, lotes, arredondamento), com cenários de referência calculados à mão e testes; sem tela.
+Fase 5: tela de precificação (dados da peça, impressora e tempo, materiais, acabamentos e extras, perfil, resultado), simulação de lotes e desconto, chamando o motor pelo servidor com os cadastros.
