@@ -76,6 +76,14 @@ Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_pro
 
 `packages/pricing-engine`: `validators/` (entrada com Zod, decimais em texto), `formulas/` (material, máquina, mão de obra, indiretos, falhas, preço), `calculators/` (`calculatePrice`, `evaluatePrice`, `applyDiscount`, `simulateBatches`), `rounding.ts` (todas as regras de arredondamento) e `types/`. Regras completas em `docs/pricing-rules.md`; verificação em `docs/pricing-reference-scenarios.md` e `reference/reference.py` (implementação independente). O motor ainda não é chamado pela interface (Fase 5).
 
+## Calculadora: servidor (Fase 5a)
+
+- **Pedido:** `calculationRequestSchema` (`features/calculator/schemas.ts`) recebe só **IDs e quantidades** (impressora, tempo, materiais e gramas, operações, extras, perfil, quantidades de lote, desconto). Qualquer outro campo, como um preço, é descartado.
+- **Serviço** (`server/services/calculator`): carrega, dentro do RLS e filtrando por organização, apenas registros **ativos**; `buildEngineInput` (função pura) monta a entrada do motor com os valores **do banco**; chama `calculatePrice`, `simulateBatches` e `applyDiscount`; traduz os erros do motor para campos do formulário (`materials.0.grams`, `operations.1.minutes`, `printerId`, `discount.value`...).
+- **Action** `calculateAction` (`server/actions/calculator.ts`): exige sessão e devolve `{ ok, data }` ou erros por campo. Qualquer papel pode calcular (é leitura). **Nada é gravado**: salvar como orçamento é a Fase 6.
+- **Indiretos:** `monthlyFixedExpenses` = soma das despesas ativas, lida na mesma transação.
+- **Tempo de impressão:** horas e minutos digitados viram horas decimais em texto com 10 casas (erro < 1e-10 h).
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).
