@@ -1,30 +1,36 @@
 # Status de desenvolvimento
 
-**Fase atual:** 5 — Calculadora. **Concluída:** 5a (servidor: pedido, serviço, action). **Próxima:** 5b (tela: formulário, resultado detalhado, lotes e desconto).
-Fase 4 (motor 0.3.0): aguardando a validação dos cenários e das decisões 47, 48 e 51. Fases 2–3: validação com Supabase real pendente.
+**Fase atual:** 5 — Calculadora. **Concluída no código** (5a servidor + 5b tela). **Próxima:** Fase 6 — orçamentos (aguardando autorização).
+Pendências de validação: motor (decisões 47, 48, 51 e cenários), Supabase real, conferência visual das telas.
 
-## Fase 5a — entregue
+## Fase 5b — entregue
 
-Schema do pedido de cálculo; `buildEngineInput` (puro); `runCalculation` (carrega cadastros ativos da organização, calcula, simula lotes, aplica desconto, traduz erros do motor para campos); `calculateAction`; testes.
+Página `/app/precificar` (menu "Precificar"): formulário com as seções 1 a 5, linhas repetíveis de materiais, operações e extras, conversão pt-BR, validação com o schema do servidor; resultado na mesma página (cinco números principais, composição, impostos e taxas, materiais, simulação por quantidade, desconto); aviso de resultado desatualizado; estado vazio que orienta o que cadastrar.
 
 ## Validações (PostgreSQL 16 local)
 
-| Verificação                                                                                                        | Resultado                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cenários A e B da Fase 4 reproduzidos **a partir de cadastros reais no banco**                                     | Custo 10,80 / 63,38; sugerido 18,00 / 120,70; lotes 1-5-10 (120,70 / 89,42 / 85,51); desconto de 10% (lucro 20,52) e de 40% (limitado ao mínimo 82,98) |
-| Preços enviados pelo cliente                                                                                       | Ignorados (resultado idêntico ao do pedido honesto)                                                                                                    |
-| Isolamento, inativos, SLA/MSLA, operação fixa com minutos, minutos substituídos, indiretos ativos/inativos, MEMBER | Cobertos                                                                                                                                               |
-| Mutação do serviço (6: inativos, flag de perda incluída, minutos, indiretos, escopo, desconto)                     | Todas detectadas                                                                                                                                       |
+| Verificação                                                                                                                                                                       | Resultado                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` (format, typecheck, lint sem avisos, testes, build)                                                                                                                  | OK                                                                                                                            |
+| Resultado exibe os números do cenário A feito à mão (R$ 10,80 / 12,00 / 18,00 / 5,40 / 30,00%)                                                                                    | Conferido nos testes, com dados gerados pelo motor                                                                            |
+| Contrato formulário ⇄ servidor com cadastros reais: textos pt-BR → pedido → serviço → motor                                                                                       | Cenário B (63,38 / 120,70) e lotes (120,70 / 89,42 / 85,51); minutos informados; desconto; campos vazios viram erros de campo |
+| Formulário: validação, ambiguidade ("1.800"), erros do servidor mapeados a campos aninhados, linhas, operação por tempo × fixa, desatualizado, desconto reenviando o mesmo pedido | 68 testes de componente                                                                                                       |
+| Rota nova sem sessão                                                                                                                                                              | redireciona para o login                                                                                                      |
 
 ## Não validado
 
-- **Não há tela ainda** (5b): nada disto é visível na interface.
-- Navegador real, Supabase real e `prisma migrate` (pendências antigas).
+- **Visual em navegador real:** sem Chromium no sandbox; layout, responsividade (formulário longo e tabelas), foco e leitura por leitor de tela só foram verificados em jsdom e por revisão. **Conferir no desktop e no celular.**
+- Fluxos autenticados reais (Supabase), `prisma migrate`, E2E, CI no GitHub.
+- Nada é salvo: o resultado some ao recarregar a página (salvar é a Fase 6).
 
 ## Problemas conhecidos
 
-ESLint 9 sem suporte upstream (decisão 3). Uma peça por mesa.
+ESLint 9 sem suporte upstream (decisão 3). Uma peça por mesa. Formulário longo em telas pequenas.
+
+## Pendências (usuário)
+
+Roteiro do item 6 de `docs/supabase-setup.md` (reproduzir o cenário B pela tela); decisões 47/48/51 do motor; conferir visualmente.
 
 ## Próximo passo
 
-5b: página `/app/precificar` com as 6 seções do prompt (peça, impressora e tempo, materiais, acabamentos e extras, perfil, resultado), recálculo sem trocar de página, simulação de lotes e desconto.
+Fase 6: salvar orçamento com snapshot imutável (entrada, resultado e versão do motor), histórico, versões, duplicação, clientes opcionais, status e PDF.

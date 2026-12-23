@@ -5,6 +5,7 @@ export const ROUTES = {
   forgotPassword: "/recuperar-senha",
   resetPassword: "/redefinir-senha",
   app: "/app",
+  calculator: "/app/precificar",
   printers: "/app/impressoras",
   materials: "/app/materiais",
   extras: "/app/extras",

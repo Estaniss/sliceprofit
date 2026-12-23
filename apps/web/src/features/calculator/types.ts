@@ -19,3 +19,38 @@ export type CalculationData = {
 
 export type CalculationActionResult =
   { ok: true; data: CalculationData } | { ok: false; error?: string; fieldErrors?: FieldErrors };
+
+/** Opções que a página entrega ao formulário (só o necessário para escolher e resumir). */
+export type CalculatorOptions = {
+  printers: { id: string; name: string; technology: "FDM" | "SLA" | "MSLA" }[];
+  materials: {
+    id: string;
+    name: string;
+    type: "PLA" | "PLA_PLUS" | "PETG" | "ABS" | "ASA" | "TPU" | "CUSTOM";
+    costPerGram: string;
+  }[];
+  operations: {
+    id: string;
+    name: string;
+    kind: string;
+    billingType: "TIME" | "FIXED";
+    defaultMinutes: string | null;
+    fixedPrice: string | null;
+  }[];
+  extras: { id: string; name: string; unitLabel: string; unitPrice: string }[];
+  profiles: {
+    id: string;
+    name: string;
+    profitMarginPct: string;
+    failureRatePct: string;
+    laborHourlyRate: string;
+    energyTariffKwh: string;
+    productiveHoursPerMonth: string;
+    taxPct: string;
+    marketplaceFeePct: string;
+    paymentFeePct: string;
+    fixedFeePerTransaction: string;
+  }[];
+  /** Soma das despesas indiretas ativas ("800.00"). */
+  monthlyFixedExpenses: string;
+};

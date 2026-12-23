@@ -48,3 +48,18 @@ Logado como OWNER da conta A:
 3. **Operações:** "Lixamento" por tempo, `15` min; "Embalagem" valor fixo `5,00`. Troque a forma de cobrança no formulário: o campo muda e o outro vem vazio.
 4. **Perfis:** margem `40`, mão de obra `30,00`, energia `0,95`, `160` horas; deixe impostos e taxas vazios (valem 0%). Depois tente margem `60`, impostos `30`, marketplace `5`, pagamento `5`: deve recusar (soma ≥ 100%).
 5. Com a conta B, nenhuma dessas listas aparece; com um MEMBER, as listas aparecem sem botões de ação.
+
+## 6. Validação manual da calculadora (Fase 5b): reproduza o cenário B à mão
+
+Cadastre (valores em pt-BR):
+
+- **Impressora** FDM "Máquina B": compra `3.000,00`, vida útil `10000`, potência `250`, sem manutenção.
+- **Materiais:** "PLA B" (PLA, `120,00`, `1` kg, desperdício `5`) e "PETG B" (PETG, `80,00`, `500` g, desperdício `10`).
+- **Operações:** Preparação (por tempo, `30`), Remover da mesa (por tempo, `6`), Lixamento (por tempo, `12`), Embalagem (valor fixo, `2,50`).
+- **Extras:** Parafuso (`0,25`, un) e Caixa de envio (`3,50`, un).
+- **Despesas:** "Aluguel" `800,00`.
+- **Perfil:** margem `25`, falha `10`, mão de obra `30,00`, energia `1,00`, `160` h, impostos `6`, marketplace `12`, pagamento `2`, taxa fixa `3,00`.
+
+Em **Precificar**: quantidade `1`, 4 h; materiais PLA B `40` g e PETG B `10` g (marque "perda já incluída" no PETG); operações Preparação (uma vez no pedido), Remover da mesa (a cada tentativa), Lixamento e Embalagem (por unidade); extras Parafuso `4` (por unidade) e Caixa `1` (uma vez no pedido); simular `1, 5, 10`.
+
+Esperado: **custo R$ 63,38**, **mínimo R$ 82,98**, **sugerido R$ 120,70**, lucro **R$ 30,19**, margem **25,01%**; simulação: sugerido **120,70 / 89,42 / 85,51** por unidade. Desconto 10% → R$ 108,63 (lucro 20,52); 40% → limitado ao mínimo R$ 82,98.

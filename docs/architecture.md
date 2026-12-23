@@ -84,6 +84,14 @@ Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_pro
 - **Indiretos:** `monthlyFixedExpenses` = soma das despesas ativas, lida na mesma transação.
 - **Tempo de impressão:** horas e minutos digitados viram horas decimais em texto com 10 casas (erro < 1e-10 h).
 
+## Calculadora: tela (Fase 5b)
+
+- **Rota:** `/app/precificar` (item "Precificar" no menu). A página carrega as opções ativas (impressoras FDM, materiais, operações, extras, perfis) e o total de despesas; se faltar impressora FDM, material ou perfil, mostra o que cadastrar (com links só para quem pode escrever).
+- **Formulário** (`features/calculator/components`): seções 1 a 5 do prompt (peça, impressora e tempo, materiais, acabamentos e extras, configurações comerciais) com linhas repetíveis; a 6ª seção, o resultado, aparece na mesma página.
+- **Conversão** (`form-values.ts`): textos pt-BR → pedido do servidor (`buildCalculationRequest`); `calculatorResolver` valida com o **mesmo schema do servidor** e os erros do servidor são mapeados de volta aos mesmos campos (`toFormPath`).
+- **Resultado:** custo de fabricação, preço mínimo, preço sugerido, lucro estimado e margem efetiva; composição do custo (só linhas com valor), impostos e taxas, materiais por unidade, simulação por quantidade e desconto. **Nenhuma conta na interface:** recalcular e aplicar desconto reenviam o pedido ao servidor.
+- **Resultado desatualizado:** se o formulário mudar depois do cálculo, aparece um aviso; o desconto sempre usa o pedido do último cálculo.
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).

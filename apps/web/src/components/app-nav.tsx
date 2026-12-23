@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Calculator,
   House,
   Package,
   Printer,
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
   home: House,
+  calculator: Calculator,
   printers: Printer,
   materials: Package,
   extras: Puzzle,
