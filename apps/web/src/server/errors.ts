@@ -20,3 +20,11 @@ export class ValidationError extends Error {
     this.name = "ValidationError";
   }
 }
+
+/** A operação não é permitida no estado atual (ex.: editar um orçamento já enviado). */
+export class ConflictError extends Error {
+  constructor(message = "A operação não é permitida no estado atual.") {
+    super(message);
+    this.name = "ConflictError";
+  }
+}

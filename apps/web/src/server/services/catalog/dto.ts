@@ -1,6 +1,7 @@
 import "server-only";
 import { materialCostPerGram } from "@sliceprofit/pricing-engine";
 import type {
+  Customer,
   ExtraItem,
   LaborOperation,
   Material,
@@ -111,3 +112,8 @@ export function toOverheadExpenseDto(row: OverheadExpense) {
   return { ...base(row), name: row.name, monthlyAmount: fixed(row.monthlyAmount, 2) };
 }
 export type OverheadExpenseDto = ReturnType<typeof toOverheadExpenseDto>;
+
+export function toCustomerDto(row: Customer) {
+  return { ...base(row), name: row.name, email: row.email, phone: row.phone, notes: row.notes };
+}
+export type CustomerDto = ReturnType<typeof toCustomerDto>;

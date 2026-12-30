@@ -1,10 +1,12 @@
 import "server-only";
+import { customerSchema } from "@/features/customers/schemas";
 import { extraItemSchema, laborOperationSchema } from "@/features/extras/schemas";
 import { materialSchema } from "@/features/materials/schemas";
 import { pricingProfileSchema } from "@/features/pricing/schemas";
 import { printerSchema } from "@/features/printers/schemas";
 import { overheadExpenseSchema } from "@/features/settings/schemas";
 import {
+  toCustomerDto,
   toExtraItemDto,
   toLaborOperationDto,
   toMaterialDto,
@@ -54,3 +56,11 @@ export const overheadExpenseService = createCatalogService({
 });
 
 export { getMonthlyOverheadTotal } from "./overhead-total";
+
+/** Clientes: qualquer membro da organização cria e edita (o RLS concede o mesmo). */
+export const customerService = createCatalogService({
+  schema: customerSchema,
+  writerRoles: ["OWNER", "ADMIN", "MEMBER"],
+  delegate: (tx) => tx.customer,
+  toDto: toCustomerDto,
+});

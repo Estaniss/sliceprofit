@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  type PricingInput,
   PricingInputError,
   UnsupportedTechnologyError,
   applyDiscount,
@@ -124,10 +125,10 @@ function translateEngineError(error: unknown, discount = false): unknown {
  * Calcula custo e preço de uma peça com os cadastros da organização. Qualquer papel pode
  * calcular (é só leitura). Nada é gravado: salvar como orçamento é uma etapa posterior.
  */
-export async function runCalculation(
+export async function calculateDetailed(
   account: AccountContext,
   rawRequest: unknown,
-): Promise<CalculationData> {
+): Promise<{ data: CalculationData; request: CalculationRequest; engineInput: PricingInput }> {
   const request = parseRequest(rawRequest);
   const records = await loadRecords(account, request);
   const engineInput = buildEngineInput(request, records);
@@ -154,14 +155,26 @@ export async function runCalculation(
   }
 
   return {
-    context: {
-      partName: request.partName,
-      printerName: records.printer.name,
-      profileName: records.profile.name,
-      monthlyFixedExpenses: records.monthlyFixedExpenses,
+    data: {
+      context: {
+        partName: request.partName,
+        printerName: records.printer.name,
+        profileName: records.profile.name,
+        monthlyFixedExpenses: records.monthlyFixedExpenses,
+      },
+      result,
+      batches,
+      discount,
     },
-    result,
-    batches,
-    discount,
+    request,
+    engineInput,
   };
+}
+
+/** Versão pública: só o que a interface precisa. */
+export async function runCalculation(
+  account: AccountContext,
+  rawRequest: unknown,
+): Promise<CalculationData> {
+  return (await calculateDetailed(account, rawRequest)).data;
 }

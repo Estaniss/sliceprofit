@@ -92,6 +92,14 @@ Tabelas `printers`, `materials`, `extra_items`, `labor_operations`, `pricing_pro
 - **Resultado:** custo de fabricação, preço mínimo, preço sugerido, lucro estimado e margem efetiva; composição do custo (só linhas com valor), impostos e taxas, materiais por unidade, simulação por quantidade e desconto. **Nenhuma conta na interface:** recalcular e aplicar desconto reenviam o pedido ao servidor.
 - **Resultado desatualizado:** se o formulário mudar depois do cálculo, aparece um aviso; o desconto sempre usa o pedido do último cálculo.
 
+## Orçamentos (Fase 6a: banco e serviços)
+
+- **Tabelas:** `customers`, `quotes`, `quote_versions`, `quote_items`, `quote_materials`, `quote_operations`, `quote_extras` (todas com `organization_id`, RLS e CHECK).
+- **Versões imutáveis.** Salvar cria o orçamento (rascunho) com a versão 1; editar cria uma **nova versão**. Cada versão guarda o pedido da calculadora (IDs e quantidades), a **entrada exata do motor** (preços e parâmetros do momento), o resultado e a **versão do motor**, além das linhas normalizadas (`quote_items` e filhas). Reaplicar `calculatePrice` à entrada gravada reproduz o resultado gravado. Mudar materiais, impressoras, taxas ou perfis **não altera** orçamentos antigos.
+- **Banco:** `authenticated` não tem UPDATE nem DELETE em versões e linhas, nem DELETE em orçamentos/clientes; em `quotes` só se atualizam colunas explícitas (número, organização e autor ficam fixos); a autoria exige `created_by_id = auth.uid()`; `final_unit_price >= minimum_unit_price` é CHECK; `decided_at` só existe em aprovado/rejeitado; FKs compostas `(organization_id, id)` impedem apontar para o pai de outra organização.
+- **Serviço** (`server/services/quotes`): `saveQuote` (recalcula no servidor, preço final opcional nunca abaixo do mínimo), `addQuoteVersion` (só rascunho), `duplicateQuote` (copia o snapshot **sem recalcular**), `setQuoteStatus` (transições em `QUOTE_TRANSITIONS`), `updateQuoteDetails` (título e cliente, só rascunho), `listQuotes` (status, cliente, busca por título/cliente/número), `getQuote` (todas as versões e o detalhe de uma).
+- **Numeração** sequencial por organização (trava advisory). **Clientes:** qualquer membro cria e edita.
+
 ## Segurança e ambiente
 
 - Prisma 7 com adapter `pg`. Runtime usa `DATABASE_URL` (pooler); Prisma CLI usa `DIRECT_URL` (`prisma.config.ts`).

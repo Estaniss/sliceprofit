@@ -21,8 +21,11 @@ export function canWrite(role: OrganizationRole): boolean {
   return WRITER_ROLES.includes(role);
 }
 
-function assertCanWrite(account: AccountContext) {
-  if (!canWrite(account.role)) throw new ForbiddenError();
+function assertCanWrite(
+  account: AccountContext,
+  roles: readonly OrganizationRole[] = WRITER_ROLES,
+) {
+  if (!roles.includes(account.role)) throw new ForbiddenError();
 }
 
 function parseId(id: string): string {
@@ -32,6 +35,8 @@ function parseId(id: string): string {
 }
 
 type FactoryConfig<Data extends object, Row, Dto> = {
+  /** Quem pode criar/editar; padrão OWNER e ADMIN. O RLS do banco precisa conceder o mesmo. */
+  writerRoles?: readonly OrganizationRole[];
   schema: z.ZodType<Data>;
   delegate: (tx: TenantTransaction) => CatalogDelegate<Row, Data>;
   toDto: (row: Row) => Dto;
@@ -47,7 +52,7 @@ type FactoryConfig<Data extends object, Row, Dto> = {
 export function createCatalogService<Data extends object, Row, Dto>(
   config: FactoryConfig<Data, Row, Dto>,
 ) {
-  const { schema, delegate, toDto } = config;
+  const { schema, delegate, toDto, writerRoles } = config;
 
   function parseInput(input: unknown): Data {
     const parsed = schema.safeParse(input);
@@ -73,7 +78,7 @@ export function createCatalogService<Data extends object, Row, Dto>(
     },
 
     async create(account: AccountContext, input: unknown): Promise<Dto> {
-      assertCanWrite(account);
+      assertCanWrite(account, writerRoles);
       const data = parseInput(input);
       return withTenant(account.user.id, async (tx) =>
         toDto(await createRecord(delegate(tx), account.organization.id, data)),
@@ -81,7 +86,7 @@ export function createCatalogService<Data extends object, Row, Dto>(
     },
 
     async update(account: AccountContext, id: string, input: unknown): Promise<Dto> {
-      assertCanWrite(account);
+      assertCanWrite(account, writerRoles);
       const recordId = parseId(id);
       const data = parseInput(input);
       return withTenant(account.user.id, async (tx) => {
@@ -95,7 +100,7 @@ export function createCatalogService<Data extends object, Row, Dto>(
     },
 
     async setStatus(account: AccountContext, id: string, status: RecordStatus): Promise<Dto> {
-      assertCanWrite(account);
+      assertCanWrite(account, writerRoles);
       const recordId = parseId(id);
       const nextStatus = recordStatusSchema.parse(status);
       return withTenant(account.user.id, async (tx) => {

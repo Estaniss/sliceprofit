@@ -6,6 +6,7 @@ import {
   LABOR_OPERATION_KINDS,
 } from "@/features/extras/schemas";
 import { MATERIAL_TYPES, WEIGHT_UNITS } from "@/features/materials/schemas";
+import { QUOTE_STATUSES } from "@/features/quotes/schemas";
 import { PRINTER_TECHNOLOGIES } from "@/features/printers/schemas";
 import {
   BillingType,
@@ -13,6 +14,7 @@ import {
   LaborOperationKind,
   MaterialType,
   PrinterTechnology,
+  QuoteStatus,
   RecordStatus,
   WeightUnit,
 } from "@/generated/prisma/enums";
@@ -30,6 +32,7 @@ describe("enums do Zod espelham os do Prisma", () => {
     ["ExtraItemCategory", EXTRA_ITEM_CATEGORIES, ExtraItemCategory],
     ["LaborOperationKind", LABOR_OPERATION_KINDS, LaborOperationKind],
     ["BillingType", BILLING_TYPES, BillingType],
+    ["QuoteStatus", QUOTE_STATUSES, QuoteStatus],
   ])("%s", (_name, zodValues, prismaEnum) => {
     expect(sorted(zodValues)).toEqual(sorted(Object.values(prismaEnum)));
   });

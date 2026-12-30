@@ -63,3 +63,7 @@ Cadastre (valores em pt-BR):
 Em **Precificar**: quantidade `1`, 4 h; materiais PLA B `40` g e PETG B `10` g (marque "perda já incluída" no PETG); operações Preparação (uma vez no pedido), Remover da mesa (a cada tentativa), Lixamento e Embalagem (por unidade); extras Parafuso `4` (por unidade) e Caixa `1` (uma vez no pedido); simular `1, 5, 10`.
 
 Esperado: **custo R$ 63,38**, **mínimo R$ 82,98**, **sugerido R$ 120,70**, lucro **R$ 30,19**, margem **25,01%**; simulação: sugerido **120,70 / 89,42 / 85,51** por unidade. Desconto 10% → R$ 108,63 (lucro 20,52); 40% → limitado ao mínimo R$ 82,98.
+
+## 7. Orçamentos (Fase 6a): migrações
+
+O `prisma migrate deploy` passa a aplicar também `quotes_tables` e `quotes_rls` (6 migrações no total). Não há tela ainda (Fase 6b); a validação é feita pelos testes de integração (`TEST_DATABASE_URL`).
